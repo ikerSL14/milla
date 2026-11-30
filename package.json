@@ -1,0 +1,15 @@
+{
+  "name": "milla-portal-privado",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Portal privado de descargas de MILLA Ingeniería y Construcción",
+  "dependencies": {
+    "@netlify/identity": "^2.0.1"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2"
+  },
+  "scripts": {
+    "build:portal": "esbuild src/portal.js --bundle --format=esm --outfile=public/portal/js/portal.js"
+  }
+}

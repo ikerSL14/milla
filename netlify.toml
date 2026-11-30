@@ -1,0 +1,7 @@
+﻿
+[build]
+  command = "npm run build:portal"
+  publish = "public"
+
+[functions]
+  directory = "netlify/functions"
