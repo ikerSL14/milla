@@ -733,3 +733,99 @@ svg {
         gap: 8px;
     }
 }
+
+/* ==========================================
+   IDENTIDAD VISUAL MILLA — SIDEBAR
+   ========================================== */
+
+:root {
+    --navy: #17212b;
+    --navy-light: #202d38;
+    --gold: #b99a5b;
+}
+
+/* Fondo principal */
+.sidebar {
+    background:
+        radial-gradient(
+            ellipse at 12% 0%,
+            rgba(185, 154, 91, 0.13),
+            transparent 44%
+        ),
+        linear-gradient(180deg, #1b2731 0%, #141e27 100%);
+    color: #fff;
+}
+
+/* Marca */
+.brand-caption {
+    color: #b99a5b;
+}
+
+/* Separadores */
+.sidebar-divider {
+    background: rgba(255, 255, 255, 0.10);
+}
+
+/* Etiquetas de navegación */
+.nav-label {
+    color: #a99a7d;
+}
+
+/* Opciones */
+.nav-item {
+    color: #c1c8ce;
+}
+
+.nav-item:hover {
+    background: rgba(255, 255, 255, 0.055);
+    color: #fff;
+}
+
+/* Opción seleccionada */
+.nav-item.active {
+    position: relative;
+    border-color: rgba(185, 154, 91, 0.22);
+    background: rgba(185, 154, 91, 0.13);
+    color: #fff;
+}
+
+.nav-item.active::before {
+    background: #b99a5b;
+}
+
+/* Iconos de navegación */
+.nav-item.active .nav-icon {
+    color: #d1b477;
+}
+
+/* ==========================================
+   DETALLES DORADOS COMPLEMENTARIOS
+   ========================================== */
+
+/* Fecha y pequeños acentos */
+.section-eyebrow {
+    color: #a8894e;
+}
+
+/* Hover de accesos rápidos */
+.quick-card:hover .quick-arrow {
+    color: #a8894e;
+}
+
+/* Icono dorado de estadísticas */
+.gold {
+    background: #f5f0e6;
+    color: #a8894e;
+}
+
+/* Avatar del administrador */
+.user-avatar {
+    border-color: #e8dfcc;
+    background: #f5f0e6;
+    color: #94763e;
+}
+
+/* Menú móvil */
+.menu-toggle span {
+    background: #293744;
+}
