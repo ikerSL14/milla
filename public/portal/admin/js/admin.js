@@ -260,8 +260,10 @@ function createCell(content, className = "") {
     return cell;
 }
 
+
 function createUserRow(user) {
     const row = document.createElement("tr");
+    row.dataset.userId = user.id;
 
     const email = user.email || "Correo no disponible";
     const name = user.name || "";
@@ -290,10 +292,13 @@ function createUserRow(user) {
     userInfo.append(nameElement, emailElement);
     userCell.append(avatar, userInfo);
 
-    // Rol
+    // Rol actual
     const roleBadge = document.createElement("span");
     roleBadge.className = `user-role ${role.key}`;
     roleBadge.textContent = role.label;
+
+    // Fecha de registro
+    const registeredAt = formatDate(user.createdAt);
 
     // Estado
     const status = document.createElement("span");
@@ -302,15 +307,48 @@ function createUserRow(user) {
     status.className = `user-status ${isConfirmed ? "confirmed" : "pending"}`;
     status.textContent = isConfirmed ? "Confirmada" : "Pendiente";
 
+    // Selector de permisos
+    const roleSelect = document.createElement("select");
+    roleSelect.className = "user-role-select";
+    roleSelect.setAttribute("aria-label", `Cambiar rol de ${email}`);
+
+    const roleOptions = [
+        { value: "admin", label: "Administrador" },
+        { value: "member", label: "Colaborador" },
+        { value: "none", label: "Sin rol" }
+    ];
+
+    roleOptions.forEach(optionData => {
+        const option = document.createElement("option");
+        option.value = optionData.value;
+        option.textContent = optionData.label;
+        roleSelect.appendChild(option);
+    });
+
+    roleSelect.value = role.key === "unassigned" ? "none" : role.key;
+
+    // Botón guardar
+    const saveButton = document.createElement("button");
+    saveButton.type = "button";
+    saveButton.className = "user-role-save";
+    saveButton.textContent = "Guardar";
+
+    const actionsContainer = document.createElement("div");
+    actionsContainer.className = "user-actions";
+    actionsContainer.append(roleSelect, saveButton);
+
+    // Construir fila
     row.append(
         createCell(userCell),
         createCell(roleBadge),
-        createCell(formatDate(user.createdAt)),
-        createCell(status)
+        createCell(registeredAt),
+        createCell(status),
+        createCell(actionsContainer)
     );
 
     return row;
 }
+
 
 /* -----------------------------------------
    BUSCADOR Y FILTROS
@@ -354,7 +392,7 @@ function renderUsers(users) {
         const row = document.createElement("tr");
         const cell = document.createElement("td");
 
-        cell.colSpan = 4;
+        cell.colSpan = 5;
         cell.className = "users-table-message";
         cell.textContent = allUsers.length === 0
             ? "No hay usuarios registrados."
@@ -397,7 +435,7 @@ async function loadUsers(forceRefresh = false) {
         const row = document.createElement("tr");
         const cell = document.createElement("td");
 
-        cell.colSpan = 4;
+        cell.colSpan = 5;
         cell.className = "users-table-message";
         cell.textContent = "Consultando usuarios...";
 
@@ -458,7 +496,7 @@ async function loadUsers(forceRefresh = false) {
             const row = document.createElement("tr");
             const cell = document.createElement("td");
 
-            cell.colSpan = 4;
+            cell.colSpan = 5;
             cell.className = "users-table-message";
             cell.textContent = "No fue posible cargar los usuarios. Intenta nuevamente.";
 
@@ -488,6 +526,86 @@ async function loadUsers(forceRefresh = false) {
 /* -----------------------------------------
    EVENTOS DEL MÓDULO
 ----------------------------------------- */
+
+
+/* -----------------------------------------
+   ACTUALIZAR PERMISOS DE USUARIOS
+----------------------------------------- */
+
+usersTableBody?.addEventListener("click", async event => {
+    const saveButton = event.target.closest(".user-role-save");
+
+    if (!saveButton) return;
+
+    const row = saveButton.closest("tr");
+    const roleSelect = row?.querySelector(".user-role-select");
+
+    if (!row || !roleSelect) return;
+
+    const userId = row.dataset.userId;
+    const role = roleSelect.value;
+
+    if (!userId) return;
+
+    const confirmed = window.confirm(
+        `¿Deseas asignar el rol "${role}" a este usuario?`
+    );
+
+    if (!confirmed) return;
+
+    saveButton.disabled = true;
+    saveButton.textContent = "Guardando...";
+
+    try {
+        const response = await fetch(
+            "/.netlify/functions/admin-manage-users",
+            {
+                method: "PATCH",
+                credentials: "same-origin",
+                headers: {
+                    "Content-Type": "application/json",
+                    Accept: "application/json"
+                },
+                body: JSON.stringify({
+                    userId,
+                    role
+                })
+            }
+        );
+
+        const result = await response.json();
+
+        if (response.status === 401) {
+            window.location.replace("/portal/");
+            return;
+        }
+
+        if (!response.ok || !result.success) {
+            throw new Error(
+                result.error || "No fue posible actualizar los permisos."
+            );
+        }
+
+        showUsersFeedback(
+            "Permisos actualizados correctamente. El usuario deberá renovar su sesión para aplicar los cambios."
+        );
+
+        await loadUsers(true);
+
+    } catch (error) {
+        console.error("Error actualizando permisos:", error);
+
+        showUsersFeedback(
+            error.message || "Ocurrió un error al actualizar los permisos.",
+            "error"
+        );
+
+    } finally {
+        saveButton.disabled = false;
+        saveButton.textContent = "Guardar";
+    }
+});
+
 
 usersSearch?.addEventListener("input", filterUsers);
 usersRoleFilter?.addEventListener("change", filterUsers);
