@@ -34,7 +34,7 @@
 
             <nav class="sidebar-nav">
 
-                <a href="/portal/admin/" class="nav-item active">
+                <a href="/portal/admin/" class="nav-item active" data-section="dashboard">
                     <span class="nav-icon">
                         <svg viewBox="0 0 24 24" fill="none">
                             <rect x="3" y="3" width="7" height="7" rx="1.5"/>
@@ -146,7 +146,7 @@
 
             <div class="dashboard-content">
 
-                <section class="welcome-section">
+                <section class="welcome-section" data-admin-view="dashboard">
                     <div>
                         <span class="section-eyebrow">CENTRO DE CONTROL</span>
                         <h1>Dashboard</h1>
@@ -160,7 +160,7 @@
                 </section>
 
                 <!-- STATISTICS -->
-                <section class="stats-grid">
+                <section class="stats-grid" data-admin-view="dashboard">
 
                     <article class="stat-card">
                         <div class="stat-top">
@@ -220,7 +220,7 @@
                 </section>
 
                 <!-- QUICK ACCESS -->
-                <section class="dashboard-section">
+                <section class="dashboard-section" data-admin-view="dashboard">
 
                     <div class="section-heading">
                         <div>
@@ -278,7 +278,7 @@
                 </section>
 
                 <!-- SYSTEM STATUS -->
-                <section class="system-card">
+                <section class="system-card" data-admin-view="dashboard">
                     <div class="system-card-icon">
                         <svg viewBox="0 0 24 24" fill="none">
                             <path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11z"/>
@@ -295,7 +295,146 @@
                     <span class="system-label">ÁREA ADMINISTRATIVA</span>
                 </section>
 
-                <footer class="dashboard-footer">
+
+                <!-- ==========================================
+                    SECCIÓN: USUARIOS Y PERMISOS
+                    ========================================== -->
+
+                <section class="users-section" id="users-section" data-admin-view="users" hidden>
+
+                    <div class="welcome-section">
+                        <div>
+                            <span class="section-eyebrow">CONTROL DE ACCESO</span>
+                            <h1>Usuarios y permisos</h1>
+                            <p>
+                                Administra las cuentas autorizadas para acceder
+                                al portal privado de MILLA.
+                            </p>
+                        </div>
+
+                        <button type="button" class="users-invite-button" id="invite-user-button">
+                            <span>+</span>
+                            Invitar usuario
+                        </button>
+                    </div>
+
+                    <!-- INDICADORES -->
+                    <div class="stats-grid users-stats">
+
+                        <article class="stat-card">
+                            <div class="stat-top">
+                                <span>Total de usuarios</span>
+                                <span class="stat-icon blue">U</span>
+                            </div>
+                            <div class="stat-value" id="users-total">—</div>
+                            <span class="stat-description">Cuentas registradas</span>
+                        </article>
+
+                        <article class="stat-card">
+                            <div class="stat-top">
+                                <span>Administradores</span>
+                                <span class="stat-icon gold">A</span>
+                            </div>
+                            <div class="stat-value" id="users-admins">—</div>
+                            <span class="stat-description">Con permisos administrativos</span>
+                        </article>
+
+                        <article class="stat-card">
+                            <div class="stat-top">
+                                <span>Colaboradores</span>
+                                <span class="stat-icon green">C</span>
+                            </div>
+                            <div class="stat-value" id="users-members">—</div>
+                            <span class="stat-description">Con acceso al portal</span>
+                        </article>
+
+                        <article class="stat-card">
+                            <div class="stat-top">
+                                <span>Sin rol asignado</span>
+                                <span class="stat-icon purple">!</span>
+                            </div>
+                            <div class="stat-value" id="users-unassigned">—</div>
+                            <span class="stat-description">Pendientes de autorización</span>
+                        </article>
+
+                    </div>
+
+                    <!-- TABLA DE USUARIOS -->
+                    <div class="users-panel">
+
+                        <div class="users-panel-header">
+                            <div>
+                                <h2>Directorio de usuarios</h2>
+                                <p>Personas registradas en el sistema de acceso.</p>
+                            </div>
+
+                            <button type="button" class="users-refresh-button" id="refresh-users">
+                                ↻ Actualizar
+                            </button>
+                        </div>
+
+                        <div class="users-toolbar">
+
+                            <div class="users-search">
+                                <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                                    <circle cx="11" cy="11" r="7"/>
+                                    <path d="m16 16 4 4"/>
+                                </svg>
+                                <input
+                                    type="search"
+                                    id="users-search"
+                                    placeholder="Buscar por nombre o correo..."
+                                    autocomplete="off"
+                                >
+                            </div>
+
+                            <select id="users-role-filter" aria-label="Filtrar por rol">
+                                <option value="all">Todos los roles</option>
+                                <option value="admin">Administradores</option>
+                                <option value="member">Colaboradores</option>
+                                <option value="unassigned">Sin rol</option>
+                            </select>
+
+                        </div>
+
+                        <div class="users-table-wrapper">
+
+                            <table class="users-table">
+
+                                <thead>
+                                    <tr>
+                                        <th>Usuario</th>
+                                        <th>Rol</th>
+                                        <th>Registro</th>
+                                        <th>Estado</th>
+                                    </tr>
+                                </thead>
+
+                                <tbody id="users-table-body">
+                                    <tr>
+                                        <td colspan="4" class="users-table-message">
+                                            Cargando usuarios...
+                                        </td>
+                                    </tr>
+                                </tbody>
+
+                            </table>
+
+                        </div>
+
+                        <div class="users-panel-footer">
+                            <span id="users-results-count">Consultando registros...</span>
+                            <span>Fuente: Netlify Identity</span>
+                        </div>
+
+                    </div>
+
+                    <div class="users-feedback" id="users-feedback" role="status" aria-live="polite"></div>
+
+                </section>
+
+
+                <footer class="dashboard-footer" data-admin-view="dashboard">
                     <span>© MILLA Ingeniería y Construcción</span>
                     <span>Portal privado · Administración</span>
                 </footer>

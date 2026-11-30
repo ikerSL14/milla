@@ -1,4 +1,13 @@
 
+/* =========================================
+   MILLA — PORTAL ADMINISTRATIVO
+   Navegación, sesión y usuarios
+========================================= */
+
+/* -----------------------------------------
+   ELEMENTOS DEL DOM
+----------------------------------------- */
+
 const sidebar = document.getElementById("sidebar");
 const menuToggle = document.getElementById("menu-toggle");
 const sidebarOverlay = document.getElementById("sidebar-overlay");
@@ -8,11 +17,38 @@ const welcomeText = document.querySelector(".welcome-section p");
 const adminName = document.querySelector(".user-info strong");
 const userAvatar = document.querySelector(".user-avatar");
 
-// ==========================================
-// FECHA ACTUAL
-// ==========================================
+const usersSection = document.getElementById("users-section");
+const usersTableBody = document.getElementById("users-table-body");
+const usersTotal = document.getElementById("users-total");
+const usersAdmins = document.getElementById("users-admins");
+const usersMembers = document.getElementById("users-members");
+const usersUnassigned = document.getElementById("users-unassigned");
+const usersResultsCount = document.getElementById("users-results-count");
+
+const usersSearch = document.getElementById("users-search");
+const usersRoleFilter = document.getElementById("users-role-filter");
+const refreshUsersButton = document.getElementById("refresh-users");
+const inviteUserButton = document.getElementById("invite-user-button");
+const usersFeedback = document.getElementById("users-feedback");
+
+const breadcrumbTitle = document.querySelector(".breadcrumb strong");
+
+/* -----------------------------------------
+   ESTADO
+----------------------------------------- */
+
+let allUsers = [];
+let usersLoaded = false;
+let isLoadingUsers = false;
+let currentView = "dashboard";
+
+/* -----------------------------------------
+   FECHA DEL DASHBOARD
+----------------------------------------- */
 
 function updateDate() {
+    if (!currentDate) return;
+
     const today = new Date();
 
     currentDate.textContent = today.toLocaleDateString("es-MX", {
@@ -23,29 +59,29 @@ function updateDate() {
     });
 }
 
-// ==========================================
-// MENÚ RESPONSIVE
-// ==========================================
+/* -----------------------------------------
+   SIDEBAR RESPONSIVE
+----------------------------------------- */
 
 function openSidebar() {
-    sidebar.classList.add("open");
-    sidebarOverlay.classList.add("visible");
+    sidebar?.classList.add("open");
+    sidebarOverlay?.classList.add("visible");
 }
 
 function closeSidebar() {
-    sidebar.classList.remove("open");
-    sidebarOverlay.classList.remove("visible");
+    sidebar?.classList.remove("open");
+    sidebarOverlay?.classList.remove("visible");
 }
 
-menuToggle.addEventListener("click", () => {
-    if (sidebar.classList.contains("open")) {
+menuToggle?.addEventListener("click", () => {
+    if (sidebar?.classList.contains("open")) {
         closeSidebar();
     } else {
         openSidebar();
     }
 });
 
-sidebarOverlay.addEventListener("click", closeSidebar);
+sidebarOverlay?.addEventListener("click", closeSidebar);
 
 window.addEventListener("resize", () => {
     if (window.innerWidth > 850) {
@@ -53,9 +89,427 @@ window.addEventListener("resize", () => {
     }
 });
 
-// ==========================================
-// VERIFICACIÓN DE SESIÓN
-// ==========================================
+/* -----------------------------------------
+   MENSAJES DEL MÓDULO DE USUARIOS
+----------------------------------------- */
+
+function showUsersFeedback(message, type = "success") {
+    if (!usersFeedback) return;
+
+    usersFeedback.textContent = message;
+    usersFeedback.classList.add("visible");
+    usersFeedback.classList.toggle("error", type === "error");
+}
+
+function clearUsersFeedback() {
+    if (!usersFeedback) return;
+
+    usersFeedback.textContent = "";
+    usersFeedback.classList.remove("visible", "error");
+}
+
+/* -----------------------------------------
+   NAVEGACIÓN ENTRE VISTAS
+----------------------------------------- */
+
+const viewTitles = {
+    dashboard: "Dashboard",
+    users: "Usuarios y permisos",
+    documents: "Documentos",
+    categories: "Categorías",
+    settings: "Configuración"
+};
+
+function showView(view) {
+    if (!viewTitles[view]) return;
+
+    // Por ahora, las vistas disponibles son Dashboard y Usuarios.
+    if (view !== "dashboard" && view !== "users") {
+        console.info(`El módulo "${viewTitles[view]}" está pendiente de desarrollo.`);
+        return;
+    }
+
+    currentView = view;
+
+    document.querySelectorAll("[data-admin-view]").forEach(section => {
+        section.hidden = section.dataset.adminView !== view;
+    });
+
+    document.querySelectorAll(".sidebar .nav-item[data-section]").forEach(link => {
+        link.classList.toggle("active", link.dataset.section === view);
+    });
+
+    if (breadcrumbTitle) {
+        breadcrumbTitle.textContent = viewTitles[view];
+    }
+
+    if (view === "dashboard") {
+        closeSidebar();
+    }
+
+    if (view === "users") {
+        closeSidebar();
+
+        if (!usersLoaded) {
+            loadUsers();
+        }
+    }
+}
+
+/* Eventos de navegación */
+
+document.querySelectorAll("[data-section]").forEach(link => {
+    link.addEventListener("click", event => {
+        event.preventDefault();
+
+        const section = link.dataset.section;
+
+        if (viewTitles[section]) {
+            showView(section);
+        }
+    });
+});
+
+/* -----------------------------------------
+   FORMATO DE DATOS
+----------------------------------------- */
+
+function formatDate(dateValue) {
+    if (!dateValue) return "—";
+
+    const date = new Date(dateValue);
+
+    if (Number.isNaN(date.getTime())) {
+        return "—";
+    }
+
+    return date.toLocaleDateString("es-MX", {
+        day: "2-digit",
+        month: "short",
+        year: "numeric"
+    });
+}
+
+function getUserRole(user) {
+    const roles = Array.isArray(user.roles) ? user.roles : [];
+
+    if (roles.includes("admin")) {
+        return {
+            key: "admin",
+            label: "Administrador"
+        };
+    }
+
+    if (roles.includes("member")) {
+        return {
+            key: "member",
+            label: "Colaborador"
+        };
+    }
+
+    return {
+        key: "unassigned",
+        label: "Sin rol"
+    };
+}
+
+/* -----------------------------------------
+   ACTUALIZAR ESTADÍSTICAS
+----------------------------------------- */
+
+function updateUserStats(users) {
+    const total = users.length;
+
+    const admins = users.filter(user =>
+        getUserRole(user).key === "admin"
+    ).length;
+
+    const members = users.filter(user =>
+        getUserRole(user).key === "member"
+    ).length;
+
+    const unassigned = users.filter(user =>
+        getUserRole(user).key === "unassigned"
+    ).length;
+
+    if (usersTotal) usersTotal.textContent = total;
+    if (usersAdmins) usersAdmins.textContent = admins;
+    if (usersMembers) usersMembers.textContent = members;
+    if (usersUnassigned) usersUnassigned.textContent = unassigned;
+}
+
+/* -----------------------------------------
+   CONSTRUIR ELEMENTOS DE TABLA
+   Se utiliza textContent para evitar insertar
+   contenido HTML procedente de los usuarios.
+----------------------------------------- */
+
+function createCell(content, className = "") {
+    const cell = document.createElement("td");
+
+    if (className) {
+        cell.className = className;
+    }
+
+    if (content instanceof Node) {
+        cell.appendChild(content);
+    } else {
+        cell.textContent = content;
+    }
+
+    return cell;
+}
+
+function createUserRow(user) {
+    const row = document.createElement("tr");
+
+    const email = user.email || "Correo no disponible";
+    const name = user.name || "";
+    const displayName = name.trim() || "Sin nombre registrado";
+    const initial = (name.trim() || email).charAt(0).toUpperCase();
+
+    const role = getUserRole(user);
+
+    // Usuario
+    const userCell = document.createElement("div");
+    userCell.className = "user-cell";
+
+    const avatar = document.createElement("div");
+    avatar.className = "user-cell-avatar";
+    avatar.textContent = initial;
+
+    const userInfo = document.createElement("div");
+    userInfo.className = "user-cell-info";
+
+    const nameElement = document.createElement("strong");
+    nameElement.textContent = displayName;
+
+    const emailElement = document.createElement("span");
+    emailElement.textContent = email;
+
+    userInfo.append(nameElement, emailElement);
+    userCell.append(avatar, userInfo);
+
+    // Rol
+    const roleBadge = document.createElement("span");
+    roleBadge.className = `user-role ${role.key}`;
+    roleBadge.textContent = role.label;
+
+    // Estado
+    const status = document.createElement("span");
+    const isConfirmed = Boolean(user.confirmedAt);
+
+    status.className = `user-status ${isConfirmed ? "confirmed" : "pending"}`;
+    status.textContent = isConfirmed ? "Confirmada" : "Pendiente";
+
+    row.append(
+        createCell(userCell),
+        createCell(roleBadge),
+        createCell(formatDate(user.createdAt)),
+        createCell(status)
+    );
+
+    return row;
+}
+
+/* -----------------------------------------
+   BUSCADOR Y FILTROS
+----------------------------------------- */
+
+function filterUsers() {
+    const searchTerm = (usersSearch?.value || "")
+        .trim()
+        .toLowerCase();
+
+    const selectedRole = usersRoleFilter?.value || "all";
+
+    const filteredUsers = allUsers.filter(user => {
+        const email = (user.email || "").toLowerCase();
+        const name = (user.name || "").toLowerCase();
+
+        const matchesSearch =
+            name.includes(searchTerm) ||
+            email.includes(searchTerm);
+
+        const matchesRole =
+            selectedRole === "all" ||
+            getUserRole(user).key === selectedRole;
+
+        return matchesSearch && matchesRole;
+    });
+
+    renderUsers(filteredUsers);
+}
+
+/* -----------------------------------------
+   MOSTRAR USUARIOS
+----------------------------------------- */
+
+function renderUsers(users) {
+    if (!usersTableBody) return;
+
+    usersTableBody.replaceChildren();
+
+    if (users.length === 0) {
+        const row = document.createElement("tr");
+        const cell = document.createElement("td");
+
+        cell.colSpan = 4;
+        cell.className = "users-table-message";
+        cell.textContent = allUsers.length === 0
+            ? "No hay usuarios registrados."
+            : "No se encontraron usuarios con esos criterios.";
+
+        row.appendChild(cell);
+        usersTableBody.appendChild(row);
+    } else {
+        const fragment = document.createDocumentFragment();
+
+        users.forEach(user => {
+            fragment.appendChild(createUserRow(user));
+        });
+
+        usersTableBody.appendChild(fragment);
+    }
+
+    if (usersResultsCount) {
+        usersResultsCount.textContent =
+            `${users.length} ${users.length === 1 ? "usuario encontrado" : "usuarios encontrados"}`;
+    }
+}
+
+/* -----------------------------------------
+   CONSULTAR USUARIOS EN EL SERVIDOR
+----------------------------------------- */
+
+async function loadUsers(forceRefresh = false) {
+    if (isLoadingUsers) return;
+
+    if (usersLoaded && !forceRefresh) {
+        filterUsers();
+        return;
+    }
+
+    isLoadingUsers = true;
+    clearUsersFeedback();
+
+    if (usersTableBody) {
+        const row = document.createElement("tr");
+        const cell = document.createElement("td");
+
+        cell.colSpan = 4;
+        cell.className = "users-table-message";
+        cell.textContent = "Consultando usuarios...";
+
+        row.appendChild(cell);
+        usersTableBody.replaceChildren(row);
+    }
+
+    if (refreshUsersButton) {
+        refreshUsersButton.disabled = true;
+        refreshUsersButton.textContent = "Actualizando...";
+    }
+
+    try {
+        const response = await fetch("/.netlify/functions/admin-users", {
+            method: "GET",
+            credentials: "same-origin",
+            cache: "no-store",
+            headers: {
+                Accept: "application/json"
+            }
+        });
+
+        if (response.status === 401) {
+            window.location.replace("/portal/");
+            return;
+        }
+
+        if (response.status === 403) {
+            showUsersFeedback(
+                "No tienes permisos para consultar el directorio de usuarios.",
+                "error"
+            );
+            return;
+        }
+
+        if (!response.ok) {
+            throw new Error("El servidor no pudo consultar los usuarios.");
+        }
+
+        const result = await response.json();
+
+        if (!result.success || !Array.isArray(result.users)) {
+            throw new Error("La respuesta del servidor no tiene el formato esperado.");
+        }
+
+        allUsers = result.users;
+        usersLoaded = true;
+
+        updateUserStats(allUsers);
+        filterUsers();
+
+        showUsersFeedback("Directorio de usuarios actualizado correctamente.");
+
+    } catch (error) {
+        console.error("Error cargando usuarios:", error);
+
+        if (usersTableBody) {
+            const row = document.createElement("tr");
+            const cell = document.createElement("td");
+
+            cell.colSpan = 4;
+            cell.className = "users-table-message";
+            cell.textContent = "No fue posible cargar los usuarios. Intenta nuevamente.";
+
+            row.appendChild(cell);
+            usersTableBody.replaceChildren(row);
+        }
+
+        if (usersResultsCount) {
+            usersResultsCount.textContent = "No se pudieron consultar los registros.";
+        }
+
+        showUsersFeedback(
+            "Ocurrió un error al consultar el directorio. Comprueba tu conexión e inténtalo nuevamente.",
+            "error"
+        );
+
+    } finally {
+        isLoadingUsers = false;
+
+        if (refreshUsersButton) {
+            refreshUsersButton.disabled = false;
+            refreshUsersButton.textContent = "↻ Actualizar";
+        }
+    }
+}
+
+/* -----------------------------------------
+   EVENTOS DEL MÓDULO
+----------------------------------------- */
+
+usersSearch?.addEventListener("input", filterUsers);
+usersRoleFilter?.addEventListener("change", filterUsers);
+
+refreshUsersButton?.addEventListener("click", () => {
+    loadUsers(true);
+});
+
+/*
+ * Las invitaciones se implementarán mediante
+ * una función protegida del servidor.
+ * No se habilita esta acción hasta entonces.
+ */
+
+if (inviteUserButton) {
+    inviteUserButton.disabled = true;
+    inviteUserButton.title = "La función de invitaciones se habilitará en la siguiente etapa.";
+}
+
+/* -----------------------------------------
+   VERIFICAR ACCESO ADMINISTRATIVO
+----------------------------------------- */
 
 async function verifyAdminAccess() {
     try {
@@ -68,16 +522,13 @@ async function verifyAdminAccess() {
             }
         });
 
-        // No existe una sesión válida.
         if (response.status === 401) {
             window.location.replace("/portal/");
             return;
         }
 
         if (!response.ok) {
-            throw new Error(
-                "El servidor no pudo verificar los permisos."
-            );
+            throw new Error("El servidor no pudo verificar los permisos.");
         }
 
         const result = await response.json();
@@ -91,26 +542,25 @@ async function verifyAdminAccess() {
             ? result.user.roles
             : [];
 
-        // El usuario está autenticado, pero no es administrador.
         if (!roles.includes("admin")) {
             window.location.replace("/portal/");
             return;
         }
 
-        // ======================================
-        // ACCESO ADMINISTRATIVO AUTORIZADO
-        // ======================================
-
         const email = result.user.email || "Administrador";
 
-        adminName.textContent = email;
+        if (adminName) {
+            adminName.textContent = email;
+        }
 
-        userAvatar.textContent = email
-            .charAt(0)
-            .toUpperCase();
+        if (userAvatar) {
+            userAvatar.textContent = email.charAt(0).toUpperCase();
+        }
 
-        welcomeText.textContent =
-            "Administra los usuarios, documentos y recursos del portal privado de MILLA.";
+        if (welcomeText) {
+            welcomeText.textContent =
+                "Administra los usuarios, documentos y recursos del portal privado de MILLA.";
+        }
 
         document.body.classList.add("admin-authorized");
 
@@ -119,41 +569,18 @@ async function verifyAdminAccess() {
     } catch (error) {
         console.error("Error verificando acceso administrativo:", error);
 
-        welcomeText.textContent =
-            "No fue posible verificar tus permisos. Recarga la página o intenta nuevamente.";
+        if (welcomeText) {
+            welcomeText.textContent =
+                "No fue posible verificar tus permisos. Recarga la página o intenta nuevamente.";
 
-        welcomeText.style.color = "#c45151";
+            welcomeText.style.color = "#c45151";
+        }
     }
 }
 
-// ==========================================
-// MÓDULOS EN DESARROLLO
-// ==========================================
-
-document.querySelectorAll("[data-section]").forEach(link => {
-    link.addEventListener("click", event => {
-        event.preventDefault();
-
-        const section = link.dataset.section;
-
-        const names = {
-            users: "Usuarios y permisos",
-            documents: "Documentos",
-            categories: "Categorías",
-            settings: "Configuración"
-        };
-
-        console.info(
-            `El módulo "${names[section]}" está pendiente de desarrollo.`
-        );
-
-        closeSidebar();
-    });
-});
-
-// ==========================================
-// INICIALIZACIÓN
-// ==========================================
+/* -----------------------------------------
+   INICIALIZACIÓN
+----------------------------------------- */
 
 updateDate();
 verifyAdminAccess();
