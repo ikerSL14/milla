@@ -805,6 +805,7 @@ var logoutButton = document.getElementById("logout-button");
 var statusMessage = document.getElementById("status-message");
 var userEmail = document.getElementById("user-email");
 var sessionMessage = document.getElementById("session-message");
+var adminDashboardButton = document.getElementById("admin-dashboard-button");
 function showError(message) {
   statusMessage.textContent = message;
 }
@@ -826,28 +827,51 @@ async function verifyServerSession() {
 }
 async function initializePortal() {
   try {
-    await handleAuthCallback();
+    const currentUrl = new URL(window.location.href);
+    if (currentUrl.searchParams.get("logout") === "1") {
+      await logout();
+      currentUrl.searchParams.delete("logout");
+      window.history.replaceState(
+        {},
+        "",
+        currentUrl.pathname + currentUrl.search + currentUrl.hash
+      );
+    }
+    const authCallback = await handleAuthCallback();
     const result = await verifyServerSession();
     if (!result.authenticated) {
       loginSection.hidden = false;
       sessionSection.hidden = true;
+      if (adminDashboardButton) {
+        adminDashboardButton.hidden = true;
+      }
       return;
     }
     const roles = Array.isArray(result.user.roles) ? result.user.roles : [];
-    if (roles.includes("admin")) {
-      window.location.replace("/portal/admin/");
-      return;
-    }
-    if (roles.includes("member")) {
-      loginSection.hidden = true;
-      sessionSection.hidden = false;
-      userEmail.textContent = result.user.email;
-      sessionMessage.textContent = "Identidad verificada. Tu perfil de colaborador est\xE1 activo. Estamos preparando tu espacio de descargas.";
-      return;
-    }
     loginSection.hidden = true;
     sessionSection.hidden = false;
     userEmail.textContent = result.user.email;
+    if (roles.includes("admin")) {
+      if (authCallback?.type === "oauth") {
+        window.location.replace("/portal/admin/");
+        return;
+      }
+      if (adminDashboardButton) {
+        adminDashboardButton.hidden = false;
+      }
+      sessionMessage.textContent = "Identidad verificada. Tu perfil de administrador est\xE1 activo.";
+      return;
+    }
+    if (roles.includes("member")) {
+      if (adminDashboardButton) {
+        adminDashboardButton.hidden = true;
+      }
+      sessionMessage.textContent = "Identidad verificada. Tu perfil de colaborador est\xE1 activo. Estamos preparando tu espacio de descargas.";
+      return;
+    }
+    if (adminDashboardButton) {
+      adminDashboardButton.hidden = true;
+    }
     sessionMessage.textContent = "Tu identidad fue reconocida, pero todav\xEDa no tienes permisos asignados. Contacta al administrador de MILLA.";
   } catch (error) {
     console.error("Error en el portal:", error);
@@ -872,7 +896,7 @@ loginButton.addEventListener("click", async () => {
 logoutButton.addEventListener("click", async () => {
   try {
     await logout();
-    window.location.reload();
+    window.location.replace("/portal/");
   } catch (error) {
     console.error("Error al cerrar sesi\xF3n:", error);
     showError("No fue posible cerrar la sesi\xF3n.");

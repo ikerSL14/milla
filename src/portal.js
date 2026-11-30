@@ -13,6 +13,7 @@ const logoutButton = document.getElementById("logout-button");
 const statusMessage = document.getElementById("status-message");
 const userEmail = document.getElementById("user-email");
 const sessionMessage = document.getElementById("session-message");
+const adminDashboardButton = document.getElementById("admin-dashboard-button");
 
 function showError(message) {
     statusMessage.textContent = message;
@@ -38,11 +39,26 @@ async function verifyServerSession() {
     return await response.json();
 }
 
-
 async function initializePortal() {
     try {
+        // Detecta si llegamos desde el botón de cerrar sesión del dashboard.
+        const currentUrl = new URL(window.location.href);
+
+        if (currentUrl.searchParams.get("logout") === "1") {
+            await logout();
+
+            // Limpia el parámetro para evitar repetir el cierre de sesión.
+            currentUrl.searchParams.delete("logout");
+
+            window.history.replaceState(
+                {},
+                "",
+                currentUrl.pathname + currentUrl.search + currentUrl.hash
+            );
+        }
+
         // Procesa el regreso de Google OAuth.
-        await handleAuthCallback();
+        const authCallback = await handleAuthCallback();
 
         // El servidor comprueba la identidad y los permisos.
         const result = await verifyServerSession();
@@ -50,6 +66,11 @@ async function initializePortal() {
         if (!result.authenticated) {
             loginSection.hidden = false;
             sessionSection.hidden = true;
+
+            if (adminDashboardButton) {
+                adminDashboardButton.hidden = true;
+            }
+
             return;
         }
 
@@ -57,18 +78,37 @@ async function initializePortal() {
             ? result.user.roles
             : [];
 
-        // Administradores: acceso directo al dashboard.
+        loginSection.hidden = true;
+        sessionSection.hidden = false;
+
+        userEmail.textContent = result.user.email;
+
+        // Administradores.
         if (roles.includes("admin")) {
-            window.location.replace("/portal/admin/");
+
+            // Redirige únicamente después de un nuevo inicio con Google.
+            if (authCallback?.type === "oauth") {
+                window.location.replace("/portal/admin/");
+                return;
+            }
+
+            // Si regresó desde el dashboard, permanece en el portal.
+            if (adminDashboardButton) {
+                adminDashboardButton.hidden = false;
+            }
+
+            sessionMessage.textContent =
+                "Identidad verificada. Tu perfil de administrador está activo.";
+
             return;
         }
 
-        // Colaboradores: por ahora permanecen en el portal.
+        // Colaboradores.
         if (roles.includes("member")) {
-            loginSection.hidden = true;
-            sessionSection.hidden = false;
+            if (adminDashboardButton) {
+                adminDashboardButton.hidden = true;
+            }
 
-            userEmail.textContent = result.user.email;
             sessionMessage.textContent =
                 "Identidad verificada. Tu perfil de colaborador está activo. Estamos preparando tu espacio de descargas.";
 
@@ -76,10 +116,10 @@ async function initializePortal() {
         }
 
         // Usuarios sin rol asignado.
-        loginSection.hidden = true;
-        sessionSection.hidden = false;
+        if (adminDashboardButton) {
+            adminDashboardButton.hidden = true;
+        }
 
-        userEmail.textContent = result.user.email;
         sessionMessage.textContent =
             "Tu identidad fue reconocida, pero todavía no tienes permisos asignados. Contacta al administrador de MILLA.";
 
@@ -91,7 +131,6 @@ async function initializePortal() {
         );
     }
 }
-
 
 loginButton.addEventListener("click", async () => {
     loginButton.disabled = true;
@@ -119,7 +158,7 @@ loginButton.addEventListener("click", async () => {
 logoutButton.addEventListener("click", async () => {
     try {
         await logout();
-        window.location.reload();
+        window.location.replace("/portal/");
 
     } catch (error) {
         console.error("Error al cerrar sesión:", error);

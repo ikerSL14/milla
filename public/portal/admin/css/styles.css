@@ -1613,3 +1613,16 @@ svg {
         min-height: 43px;
     }
 }
+
+.logout-nav-item {
+    color: #e57373;
+}
+
+.logout-nav-item .nav-icon svg {
+    stroke: currentColor;
+}
+
+.logout-nav-item:hover {
+    color: #ff8a80;
+    background: rgba(229, 115, 115, 0.10);
+}
