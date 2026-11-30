@@ -1375,3 +1375,241 @@ svg {
         min-width: 125px;
     }
 }
+
+
+/* =========================================
+   MILLA — MODAL INVITAR USUARIO
+========================================= */
+
+.invite-modal[hidden],
+.invite-feedback[hidden] {
+    display: none !important;
+}
+
+.invite-modal {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+}
+
+.invite-modal-overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(8, 15, 24, 0.78);
+    backdrop-filter: blur(5px);
+    -webkit-backdrop-filter: blur(5px);
+}
+
+.invite-modal-content {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    max-width: 480px;
+    padding: 30px;
+    border: 1px solid rgba(185, 154, 91, 0.25);
+    border-radius: 12px;
+    background: #202d38;
+    color: #f4f5f6;
+    box-shadow: 0 24px 70px rgba(0, 0, 0, 0.4);
+    animation: inviteModalAppear 0.22s ease;
+}
+
+@keyframes inviteModalAppear {
+    from {
+        opacity: 0;
+        transform: translateY(12px) scale(0.98);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+.invite-modal-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 20px;
+    margin-bottom: 16px;
+}
+
+.invite-eyebrow {
+    display: block;
+    margin-bottom: 8px;
+    color: #b99a5b;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+}
+
+.invite-modal-header h2 {
+    margin: 0;
+    color: #ffffff;
+    font-size: 23px;
+    font-weight: 600;
+}
+
+.invite-close {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    flex-shrink: 0;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 7px;
+    background: transparent;
+    color: #b8c0c8;
+    font-size: 24px;
+    line-height: 1;
+    cursor: pointer;
+    transition: 0.2s ease;
+}
+
+.invite-close:hover {
+    border-color: rgba(185, 154, 91, 0.5);
+    background: rgba(185, 154, 91, 0.1);
+    color: #d2b779;
+}
+
+.invite-description {
+    margin: 0 0 25px;
+    color: #aeb8c1;
+    font-size: 13px;
+    line-height: 1.7;
+}
+
+.invite-form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+}
+
+.invite-form-group label {
+    color: #e5e9ed;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.invite-form-group input {
+    width: 100%;
+    height: 46px;
+    padding: 0 14px;
+    border: 1px solid #3b4a57;
+    border-radius: 7px;
+    outline: none;
+    background: #17212b;
+    color: #ffffff;
+    font-family: inherit;
+    font-size: 13px;
+    transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.invite-form-group input::placeholder {
+    color: #71808d;
+}
+
+.invite-form-group input:focus {
+    border-color: #b99a5b;
+    box-shadow: 0 0 0 3px rgba(185, 154, 91, 0.12);
+}
+
+.invite-input-hint {
+    color: #8996a1;
+    font-size: 11px;
+    line-height: 1.5;
+}
+
+.invite-modal-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-top: 28px;
+}
+
+.invite-cancel,
+.invite-submit {
+    min-height: 40px;
+    padding: 0 17px;
+    border-radius: 6px;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: 0.2s ease;
+}
+
+.invite-cancel {
+    border: 1px solid #43515d;
+    background: transparent;
+    color: #c0c8ce;
+}
+
+.invite-cancel:hover {
+    border-color: #71808d;
+    background: rgba(255, 255, 255, 0.04);
+}
+
+.invite-submit {
+    border: 1px solid #b99a5b;
+    background: #b99a5b;
+    color: #17212b;
+}
+
+.invite-submit:hover:not(:disabled) {
+    border-color: #c9ad73;
+    background: #c9ad73;
+    transform: translateY(-1px);
+}
+
+.invite-submit:disabled,
+.invite-cancel:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
+.invite-feedback {
+    margin-top: 17px;
+    padding: 11px 13px;
+    border: 1px solid rgba(185, 154, 91, 0.25);
+    border-radius: 6px;
+    background: rgba(185, 154, 91, 0.08);
+    color: #d9c28f;
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+.invite-feedback.error {
+    border-color: rgba(220, 100, 100, 0.3);
+    background: rgba(220, 100, 100, 0.08);
+    color: #f0a2a2;
+}
+
+@media (max-width: 520px) {
+    .invite-modal {
+        padding: 15px;
+    }
+
+    .invite-modal-content {
+        padding: 23px 20px;
+    }
+
+    .invite-modal-header h2 {
+        font-size: 21px;
+    }
+
+    .invite-modal-actions {
+        flex-direction: column-reverse;
+    }
+
+    .invite-cancel,
+    .invite-submit {
+        width: 100%;
+        min-height: 43px;
+    }
+}

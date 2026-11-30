@@ -29,6 +29,16 @@ const usersSearch = document.getElementById("users-search");
 const usersRoleFilter = document.getElementById("users-role-filter");
 const refreshUsersButton = document.getElementById("refresh-users");
 const inviteUserButton = document.getElementById("invite-user-button");
+
+const inviteModal = document.getElementById("inviteModal");
+const inviteModalOverlay = document.getElementById("inviteModalOverlay");
+const closeInviteModalButton = document.getElementById("closeInviteModal");
+const cancelInviteButton = document.getElementById("cancelInvite");
+const inviteUserForm = document.getElementById("inviteUserForm");
+const inviteEmailInput = document.getElementById("inviteEmail");
+const inviteFeedback = document.getElementById("inviteFeedback");
+const submitInviteButton = document.getElementById("submitInvite");
+
 const usersFeedback = document.getElementById("users-feedback");
 
 const breadcrumbTitle = document.querySelector(".breadcrumb strong");
@@ -107,6 +117,72 @@ function clearUsersFeedback() {
     usersFeedback.textContent = "";
     usersFeedback.classList.remove("visible", "error");
 }
+
+
+/* -----------------------------------------
+   MODAL DE INVITACIÓN
+----------------------------------------- */
+
+function showInviteFeedback(message, type = "success") {
+    if (!inviteFeedback) return;
+
+    inviteFeedback.textContent = message;
+    inviteFeedback.classList.toggle("error", type === "error");
+    inviteFeedback.hidden = false;
+}
+
+function clearInviteFeedback() {
+    if (!inviteFeedback) return;
+
+    inviteFeedback.textContent = "";
+    inviteFeedback.classList.remove("error");
+    inviteFeedback.hidden = true;
+}
+
+function openInviteModal() {
+    if (!inviteModal) return;
+
+    clearInviteFeedback();
+    inviteModal.hidden = false;
+    document.body.style.overflow = "hidden";
+
+    inviteEmailInput?.focus();
+}
+
+function closeInviteModal() {
+    if (!inviteModal) return;
+
+    inviteModal.hidden = true;
+    document.body.style.overflow = "";
+
+    inviteUserForm?.reset();
+    clearInviteFeedback();
+
+    if (submitInviteButton) {
+        submitInviteButton.disabled = false;
+        submitInviteButton.textContent = "Enviar invitación";
+    }
+}
+
+// Abrir modal
+inviteUserButton?.addEventListener("click", openInviteModal);
+
+// Cerrar mediante X
+closeInviteModalButton?.addEventListener("click", closeInviteModal);
+
+// Cerrar mediante Cancelar
+cancelInviteButton?.addEventListener("click", closeInviteModal);
+
+// Cerrar al pulsar fuera del contenido
+inviteModalOverlay?.addEventListener("click", closeInviteModal);
+
+// Cerrar con Escape
+document.addEventListener("keydown", event => {
+    if (event.key === "Escape" && inviteModal && !inviteModal.hidden) {
+        closeInviteModal();
+    }
+});
+
 
 /* -----------------------------------------
    NAVEGACIÓN ENTRE VISTAS
@@ -614,16 +690,87 @@ refreshUsersButton?.addEventListener("click", () => {
     loadUsers(true);
 });
 
-/*
- * Las invitaciones se implementarán mediante
- * una función protegida del servidor.
- * No se habilita esta acción hasta entonces.
- */
 
-if (inviteUserButton) {
-    inviteUserButton.disabled = true;
-    inviteUserButton.title = "La función de invitaciones se habilitará en la siguiente etapa.";
-}
+
+/* -----------------------------------------
+   ENVIAR INVITACIÓN A NETLIFY IDENTITY
+----------------------------------------- */
+
+inviteUserForm?.addEventListener("submit", async event => {
+    event.preventDefault();
+
+    const email = inviteEmailInput?.value.trim().toLowerCase();
+
+    if (!email || !inviteEmailInput.checkValidity()) {
+        inviteEmailInput?.reportValidity();
+        return;
+    }
+
+    clearInviteFeedback();
+
+    submitInviteButton.disabled = true;
+    submitInviteButton.textContent = "Enviando...";
+
+    try {
+        const response = await fetch(
+            "/.netlify/functions/admin-invite-user",
+            {
+                method: "POST",
+                credentials: "same-origin",
+                headers: {
+                    "Content-Type": "application/json",
+                    Accept: "application/json"
+                },
+                body: JSON.stringify({ email })
+            }
+        );
+
+        const result = await response.json();
+
+        if (response.status === 401) {
+            window.location.replace("/portal/");
+            return;
+        }
+
+        if (response.status === 403) {
+            throw new Error(
+                result.error || "No tienes permisos para invitar usuarios."
+            );
+        }
+
+        if (!response.ok || !result.success) {
+            throw new Error(
+                result.error || "No fue posible enviar la invitación."
+            );
+        }
+
+        showInviteFeedback(
+            `La invitación para ${email} fue enviada correctamente. Cuando el usuario complete su acceso con Google, aparecerá en el directorio para asignarle un rol.`
+        );
+
+        inviteUserForm.reset();
+
+        showUsersFeedback(
+            `Invitación enviada a ${email}. El usuario aparecerá en el directorio cuando complete su registro.`
+        );
+
+        // Actualizar el directorio sin cerrar el modal.
+        await loadUsers(true);
+
+    } catch (error) {
+        console.error("Error enviando invitación:", error);
+
+        showInviteFeedback(
+            error.message || "Ocurrió un error al enviar la invitación.",
+            "error"
+        );
+
+    } finally {
+        submitInviteButton.disabled = false;
+        submitInviteButton.textContent = "Enviar invitación";
+    }
+});
+
 
 /* -----------------------------------------
    VERIFICAR ACCESO ADMINISTRATIVO

@@ -449,6 +449,86 @@
 
     <div class="sidebar-overlay" id="sidebar-overlay"></div>
 
+
+<!-- MODAL: INVITAR USUARIO -->
+<div class="invite-modal" id="inviteModal" hidden>
+    <div class="invite-modal-overlay" id="inviteModalOverlay"></div>
+
+    <section
+        class="invite-modal-content"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="inviteModalTitle"
+    >
+        <div class="invite-modal-header">
+            <div>
+                <span class="invite-eyebrow">GESTIÓN DE ACCESOS</span>
+                <h2 id="inviteModalTitle">Invitar usuario</h2>
+            </div>
+
+            <button
+                type="button"
+                class="invite-close"
+                id="closeInviteModal"
+                aria-label="Cerrar ventana"
+            >
+                &times;
+            </button>
+        </div>
+
+        <p class="invite-description">
+            Autoriza a un nuevo colaborador para acceder al portal privado
+            de MILLA mediante su cuenta de Google.
+        </p>
+
+        <form id="inviteUserForm">
+            <div class="invite-form-group">
+                <label for="inviteEmail">Correo electrónico</label>
+
+                <input
+                    type="email"
+                    id="inviteEmail"
+                    name="email"
+                    placeholder="nombre@empresa.com"
+                    autocomplete="email"
+                    required
+                >
+
+                <span class="invite-input-hint">
+                    El usuario deberá ingresar con esta misma cuenta de Google.
+                </span>
+            </div>
+
+            <div
+                class="invite-feedback"
+                id="inviteFeedback"
+                role="status"
+                aria-live="polite"
+                hidden
+            ></div>
+
+            <div class="invite-modal-actions">
+                <button
+                    type="button"
+                    class="invite-cancel"
+                    id="cancelInvite"
+                >
+                    Cancelar
+                </button>
+
+                <button
+                    type="submit"
+                    class="invite-submit"
+                    id="submitInvite"
+                >
+                    Enviar invitación
+                </button>
+            </div>
+        </form>
+    </section>
+</div>
+
+
     <script type="module" src="./js/admin.js"></script>
 
 </body>
