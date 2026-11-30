@@ -831,15 +831,10 @@ async function verifyAdminAccess() {
 
         console.log("Acceso administrativo verificado:", email);
 
-    } catch (error) {
+        } catch (error) {
         console.error("Error verificando acceso administrativo:", error);
 
-        if (welcomeText) {
-            welcomeText.textContent =
-                "No fue posible verificar tus permisos. Recarga la página o intenta nuevamente.";
-
-            welcomeText.style.color = "#c45151";
-        }
+        window.location.replace("/portal/");
     }
 }
 

@@ -1,8 +1,8 @@
-
 :root {
-    --navy: #101b2d;
-    --navy-light: #192941;
-    --accent: #c6a66b;
+    --navy: #17212b;
+    --navy-light: #202d38;
+    --accent: #b99a5b;
+    --gold: #b99a5b;
     --text: #243247;
     --muted: #788495;
     --border: #e8ebef;
@@ -19,9 +19,24 @@ body {
     min-height: 100vh;
     font-family: "Manrope", "Segoe UI", sans-serif;
     color: var(--text);
+
     background:
-        radial-gradient(ellipse at 50% 0%, #263c57 0%, transparent 60%),
-        var(--navy);
+        radial-gradient(
+            ellipse at 12% 0%,
+            rgba(185, 154, 91, 0.13),
+            transparent 42%
+        ),
+        radial-gradient(
+            ellipse at 88% 100%,
+            rgba(185, 154, 91, 0.07),
+            transparent 38%
+        ),
+        linear-gradient(
+            145deg,
+            #1b2731 0%,
+            #141e27 55%,
+            #101820 100%
+        );
 }
 
 .access-page {
@@ -67,15 +82,16 @@ body {
 }
 
 .access-heading h1 {
-    color: var(--navy);
-    font-size: clamp(30px, 7vw, 39px);
+    color: #17212b;
+    font-family: Manrope,system-ui,sans-serif;
+    font-size: clamp(32px, 7vw, 42px);
     line-height: 1.2;
-    font-weight: 800;
-    letter-spacing: -1.5px;
+    font-weight: 700;
+    letter-spacing: -0.8px;
 }
 
 .access-heading h1 span {
-    color: #b49662;
+    color: #b99a5b;
 }
 
 .access-heading > p {
