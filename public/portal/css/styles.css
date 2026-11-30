@@ -165,6 +165,29 @@ body {
     cursor: pointer;
 }
 
+.admin-dashboard-button {
+    display: block;
+    width: 100%;
+    box-sizing: border-box;
+    padding: 12px 20px;
+    margin-bottom: 10px;
+    border: 1px solid var(--gold);
+    border-radius: 4px;
+    background: var(--gold);
+    color: #151515;
+    font-size: 12px;
+    font-weight: 700;
+    text-align: center;
+    text-decoration: none;
+    cursor: pointer;
+    transition: background 0.2s ease, border-color 0.2s ease;
+}
+
+.admin-dashboard-button:hover {
+    background: #e0bd72;
+    border-color: #e0bd72;
+}
+
 .status-message {
     min-height: 20px;
     margin-top: 16px;
