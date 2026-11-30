@@ -833,17 +833,22 @@ async function initializePortal() {
       sessionSection.hidden = true;
       return;
     }
+    const roles = Array.isArray(result.user.roles) ? result.user.roles : [];
+    if (roles.includes("admin")) {
+      window.location.replace("/portal/admin/");
+      return;
+    }
+    if (roles.includes("member")) {
+      loginSection.hidden = true;
+      sessionSection.hidden = false;
+      userEmail.textContent = result.user.email;
+      sessionMessage.textContent = "Identidad verificada. Tu perfil de colaborador est\xE1 activo. Estamos preparando tu espacio de descargas.";
+      return;
+    }
     loginSection.hidden = true;
     sessionSection.hidden = false;
     userEmail.textContent = result.user.email;
-    const roles = result.user.roles || [];
-    if (roles.includes("admin")) {
-      sessionMessage.textContent = "Identidad verificada. Perfil de administraci\xF3n reconocido. Estamos preparando tu panel administrativo.";
-    } else if (roles.includes("member")) {
-      sessionMessage.textContent = "Identidad verificada. Perfil de colaborador reconocido. Estamos preparando tu espacio de descargas.";
-    } else {
-      sessionMessage.textContent = "Tu identidad fue reconocida, pero todav\xEDa no tienes permisos asignados. Contacta al administrador de MILLA.";
-    }
+    sessionMessage.textContent = "Tu identidad fue reconocida, pero todav\xEDa no tienes permisos asignados. Contacta al administrador de MILLA.";
   } catch (error) {
     console.error("Error en el portal:", error);
     showError(

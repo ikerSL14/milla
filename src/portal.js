@@ -38,12 +38,13 @@ async function verifyServerSession() {
     return await response.json();
 }
 
+
 async function initializePortal() {
     try {
         // Procesa el regreso de Google OAuth.
         await handleAuthCallback();
 
-        // El servidor comprueba la identidad.
+        // El servidor comprueba la identidad y los permisos.
         const result = await verifyServerSession();
 
         if (!result.authenticated) {
@@ -52,25 +53,35 @@ async function initializePortal() {
             return;
         }
 
+        const roles = Array.isArray(result.user.roles)
+            ? result.user.roles
+            : [];
+
+        // Administradores: acceso directo al dashboard.
+        if (roles.includes("admin")) {
+            window.location.replace("/portal/admin/");
+            return;
+        }
+
+        // Colaboradores: por ahora permanecen en el portal.
+        if (roles.includes("member")) {
+            loginSection.hidden = true;
+            sessionSection.hidden = false;
+
+            userEmail.textContent = result.user.email;
+            sessionMessage.textContent =
+                "Identidad verificada. Tu perfil de colaborador está activo. Estamos preparando tu espacio de descargas.";
+
+            return;
+        }
+
+        // Usuarios sin rol asignado.
         loginSection.hidden = true;
         sessionSection.hidden = false;
 
         userEmail.textContent = result.user.email;
-
-        const roles = result.user.roles || [];
-
-        if (roles.includes("admin")) {
-            sessionMessage.textContent =
-                "Identidad verificada. Perfil de administración reconocido. Estamos preparando tu panel administrativo.";
-
-        } else if (roles.includes("member")) {
-            sessionMessage.textContent =
-                "Identidad verificada. Perfil de colaborador reconocido. Estamos preparando tu espacio de descargas.";
-
-        } else {
-            sessionMessage.textContent =
-                "Tu identidad fue reconocida, pero todavía no tienes permisos asignados. Contacta al administrador de MILLA.";
-        }
+        sessionMessage.textContent =
+            "Tu identidad fue reconocida, pero todavía no tienes permisos asignados. Contacta al administrador de MILLA.";
 
     } catch (error) {
         console.error("Error en el portal:", error);
@@ -80,6 +91,7 @@ async function initializePortal() {
         );
     }
 }
+
 
 loginButton.addEventListener("click", async () => {
     loginButton.disabled = true;
