@@ -1,5 +1,4 @@
-﻿
-[build]
+﻿[build]
   command = "npm run build:portal"
   publish = "public"
 
