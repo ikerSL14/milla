@@ -55,6 +55,58 @@ body {
     box-shadow: 0 24px 80px rgba(0, 0, 0, .22);
 }
 
+.access-card {
+    position: relative;
+}
+
+.back-home-button {
+    position: absolute;
+    top: 17px;
+    left: 17px;
+
+    width: 36px;
+    height: 36px;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    color: #687481;
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 50%;
+
+    text-decoration: none;
+    cursor: pointer;
+
+    transition:
+        color .2s ease,
+        background .2s ease,
+        border-color .2s ease,
+        transform .2s ease;
+}
+
+.back-home-button svg {
+    width: 19px;
+    height: 19px;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.back-home-button:hover {
+    color: #b99a5b;
+    background: rgba(185, 154, 91, .09);
+    border-color: rgba(185, 154, 91, .22);
+    transform: translateX(-2px);
+}
+
+.back-home-button:focus-visible {
+    outline: 2px solid #b99a5b;
+    outline-offset: 3px;
+}
+
 .brand {
     display: flex;
     justify-content: center;
