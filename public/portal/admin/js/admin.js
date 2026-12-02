@@ -314,13 +314,6 @@ function updateUserStats(users) {
     if (usersUnassigned) usersUnassigned.textContent = unassigned;
 }
 
-const totalCollaborators = users.filter(user =>
-    Array.isArray(user.roles) &&
-    user.roles.includes("member")
-).length;
-
-document.getElementById("total-collaborators").textContent =
-    totalCollaborators;
 /* -----------------------------------------
    CONSTRUIR ELEMENTOS DE TABLA
    Se utiliza textContent para evitar insertar
