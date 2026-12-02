@@ -15,29 +15,136 @@
     padding: 0;
 }
 
+
+
+
 body {
     min-height: 100vh;
     font-family: "Manrope", "Segoe UI", sans-serif;
     color: var(--text);
 
-    background:
+    background-color: #050607;
+
+    background-image:
         radial-gradient(
-            ellipse at 12% 0%,
-            rgba(185, 154, 91, 0.13),
-            transparent 42%
+            ellipse at 15% 10%,
+            rgba(185, 154, 91, 0.10),
+            transparent 38%
         ),
         radial-gradient(
-            ellipse at 88% 100%,
-            rgba(185, 154, 91, 0.07),
-            transparent 38%
+            ellipse at 85% 80%,
+            rgba(185, 154, 91, 0.08),
+            transparent 35%
+        ),
+        repeating-linear-gradient(
+            132deg,
+            transparent 0 145px,
+            rgba(185, 154, 91, 0.12) 146px,
+            transparent 148px
+        ),
+        repeating-linear-gradient(
+            42deg,
+            transparent 0 190px,
+            rgba(185, 154, 91, 0.09) 191px,
+            transparent 193px
         ),
         linear-gradient(
             145deg,
-            #1b2731 0%,
-            #141e27 55%,
-            #101820 100%
+            #101214 0%,
+            #080a0c 48%,
+            #030405 100%
         );
+
+    background-attachment: fixed;
+    position: relative;
+    isolation: isolate;
 }
+
+
+/* Líneas doradas con pulsos de iluminación */
+body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+
+    background-image:
+        repeating-linear-gradient(
+            132deg,
+            transparent 0 310px,
+            rgba(214, 177, 104, 0.65) 311px,
+            rgba(185, 154, 91, 0.12) 313px,
+            transparent 315px
+        ),
+        repeating-linear-gradient(
+            42deg,
+            transparent 0 390px,
+            rgba(214, 177, 104, 0.48) 391px,
+            transparent 394px
+        );
+
+    opacity: 0.35;
+    filter: drop-shadow(0 0 5px rgba(185, 154, 91, 0.45));
+
+    animation: linePulse 8s ease-in-out infinite alternate;
+}
+
+/* Partículas y pequeños destellos */
+body::after {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+
+    background-image:
+        radial-gradient(circle at 12% 18%, rgba(214,177,104,.8) 1px, transparent 2px),
+        radial-gradient(circle at 23% 72%, rgba(185,154,91,.65) 1px, transparent 2px),
+        radial-gradient(circle at 78% 22%, rgba(214,177,104,.65) 1px, transparent 2px),
+        radial-gradient(circle at 89% 65%, rgba(185,154,91,.7) 1px, transparent 2px),
+        radial-gradient(circle at 56% 83%, rgba(214,177,104,.5) 1px, transparent 2px),
+        radial-gradient(circle at 43% 32%, rgba(185,154,91,.55) 1px, transparent 2px);
+
+    opacity: 0.55;
+    animation: particleGlow 6s ease-in-out infinite alternate;
+}
+
+@keyframes linePulse {
+    0% {
+        opacity: 0.18;
+        filter: drop-shadow(0 0 2px rgba(185,154,91,.2));
+    }
+
+    50% {
+        opacity: 0.65;
+        filter: drop-shadow(0 0 7px rgba(185,154,91,.65));
+    }
+
+    100% {
+        opacity: 0.3;
+        filter: drop-shadow(0 0 3px rgba(185,154,91,.3));
+    }
+}
+
+@keyframes particleGlow {
+    from {
+        opacity: 0.25;
+    }
+
+    to {
+        opacity: 0.75;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    body::before,
+    body::after {
+        animation: none;
+    }
+}
+
+
 
 .access-page {
     min-height: 100vh;
