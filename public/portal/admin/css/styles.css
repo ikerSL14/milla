@@ -1580,7 +1580,7 @@ svg {
 .invite-submit {
     border: 1px solid #b99a5b;
     background: #b99a5b;
-    color: #17212b;
+    color: #fff;
 }
 
 .invite-submit:hover:not(:disabled) {
