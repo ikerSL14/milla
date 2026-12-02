@@ -492,6 +492,21 @@
         </p>
 
         <form id="inviteUserForm">
+
+            <div class="invite-form-group">
+                <label for="inviteName">Nombre completo</label>
+
+                <input
+                    type="text"
+                    id="inviteName"
+                    name="fullName"
+                    placeholder="Nombre y apellidos"
+                    autocomplete="name"
+                    maxlength="120"
+                    required
+                >
+            </div>
+
             <div class="invite-form-group">
                 <label for="inviteEmail">Correo electrónico</label>
 
@@ -506,6 +521,23 @@
 
                 <span class="invite-input-hint">
                     El usuario deberá ingresar con esta misma cuenta de Google.
+                </span>
+            </div>
+
+            <div class="invite-form-group">
+                <label for="inviteRole">Rol inicial</label>
+
+                <select
+                    id="inviteRole"
+                    name="role"
+                    required
+                >
+                    <option value="member" selected>Colaborador</option>
+                    <option value="admin">Administrador</option>
+                </select>
+
+                <span class="invite-input-hint">
+                    Podrás modificar los permisos posteriormente.
                 </span>
             </div>
 
@@ -534,6 +566,7 @@
                     Enviar invitación
                 </button>
             </div>
+
         </form>
     </section>
 </div>

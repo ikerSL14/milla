@@ -1,4 +1,3 @@
-
 import {
     getUser,
     getIdentityConfig,
@@ -32,18 +31,18 @@ export default async (req, context) => {
             );
         }
 
-        const roles = Array.isArray(currentUser.roles)
+        const currentRoles = Array.isArray(currentUser.roles)
             ? currentUser.roles
             : [];
 
-        if (!roles.includes("admin")) {
+        if (!currentRoles.includes("admin")) {
             return Response.json(
                 { error: "No tienes permisos para invitar usuarios." },
                 { status: 403 }
             );
         }
 
-        // Validar correo
+        // Leer solicitud
         let body;
 
         try {
@@ -55,6 +54,19 @@ export default async (req, context) => {
             );
         }
 
+        // Validar nombre
+        const fullName = typeof body?.fullName === "string"
+            ? body.fullName.trim().replace(/\s+/g, " ")
+            : "";
+
+        if (!fullName || fullName.length > 120) {
+            return Response.json(
+                { error: "Introduce un nombre válido de máximo 120 caracteres." },
+                { status: 400 }
+            );
+        }
+
+        // Validar correo
         const email = typeof body?.email === "string"
             ? body.email.trim().toLowerCase()
             : "";
@@ -68,7 +80,17 @@ export default async (req, context) => {
             );
         }
 
-        // Evitar invitar una cuenta ya registrada o invitada
+        // Validar rol inicial
+        const role = body?.role;
+
+        if (!["admin", "member"].includes(role)) {
+            return Response.json(
+                { error: "Selecciona un rol válido." },
+                { status: 400 }
+            );
+        }
+
+        // Evitar duplicados
         const users = await admin.listUsers();
 
         const existingUser = users.find(user =>
@@ -84,7 +106,7 @@ export default async (req, context) => {
             );
         }
 
-        // Obtener configuración administrativa de Identity
+        // Obtener configuración de Identity
         const identity = getIdentityConfig();
 
         if (!identity?.url || !identity?.token) {
@@ -93,7 +115,7 @@ export default async (req, context) => {
             );
         }
 
-        // Enviar invitación a Netlify Identity
+        // 1. Enviar invitación
         const inviteResponse = await fetch(
             `${identity.url.replace(/\/$/, "")}/invite`,
             {
@@ -124,11 +146,92 @@ export default async (req, context) => {
             );
         }
 
+        // 2. Localizar al usuario recién invitado
+        // La respuesta de /invite puede incluir su ID.
+        // Si no lo incluye, lo buscamos por correo.
+        let invitedUser = null;
+
+        try {
+            const invitedUserId =
+                inviteResult?.id ||
+                inviteResult?.user?.id;
+
+            if (invitedUserId) {
+                invitedUser = await admin.getUser(invitedUserId);
+            }
+
+            if (!invitedUser) {
+                const updatedUsers = await admin.listUsers();
+
+                invitedUser = updatedUsers.find(user =>
+                    user.email?.toLowerCase() === email
+                );
+            }
+
+            if (!invitedUser) {
+                throw new Error(
+                    "No fue posible localizar la cuenta recién invitada."
+                );
+            }
+
+            // 3. Guardar nombre y rol inicial
+            const previousUserMetadata =
+                invitedUser.userMetadata ||
+                invitedUser.user_metadata ||
+                {};
+
+            const previousAppMetadata =
+                invitedUser.appMetadata ||
+                invitedUser.app_metadata ||
+                {};
+
+            await admin.updateUser(
+                invitedUser.id,
+                {
+                    user_metadata: {
+                        ...previousUserMetadata,
+                        full_name: fullName
+                    },
+                    app_metadata: {
+                        ...previousAppMetadata,
+                        roles: [role]
+                    }
+                }
+            );
+
+        } catch (metadataError) {
+            console.error(
+                "La invitación se envió, pero no fue posible guardar los datos:",
+                metadataError
+            );
+
+            return Response.json(
+                {
+                    success: false,
+                    invitationSent: true,
+                    error:
+                        "La invitación fue enviada, pero no se pudieron guardar el nombre y el rol. Puedes completar la configuración desde el directorio de usuarios."
+                },
+                {
+                    status: 500,
+                    headers: {
+                        "Cache-Control": "no-store"
+                    }
+                }
+            );
+        }
+
+        // Confirmar operación completa
         return Response.json(
             {
                 success: true,
-                message: "Invitación enviada correctamente.",
-                email,
+                message: "Invitación y perfil inicial registrados correctamente.",
+                user: {
+                    id: invitedUser.id,
+                    email,
+                    fullName,
+                    role
+                },
                 invitedAt: inviteResult?.invited_at || null
             },
             {
@@ -154,7 +257,7 @@ export default async (req, context) => {
         }
 
         return Response.json(
-            { error: "No fue posible enviar la invitación." },
+            { error: "No fue posible procesar la invitación." },
             { status: 500 }
         );
     }

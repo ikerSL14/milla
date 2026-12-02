@@ -39,7 +39,9 @@ const inviteModalOverlay = document.getElementById("inviteModalOverlay");
 const closeInviteModalButton = document.getElementById("closeInviteModal");
 const cancelInviteButton = document.getElementById("cancelInvite");
 const inviteUserForm = document.getElementById("inviteUserForm");
+const inviteNameInput = document.getElementById("inviteName");
 const inviteEmailInput = document.getElementById("inviteEmail");
+const inviteRoleSelect = document.getElementById("inviteRole");
 const inviteFeedback = document.getElementById("inviteFeedback");
 const submitInviteButton = document.getElementById("submitInvite");
 
@@ -150,7 +152,7 @@ function openInviteModal() {
     inviteModal.hidden = false;
     document.body.style.overflow = "hidden";
 
-    inviteEmailInput?.focus();
+    inviteNameInput?.focus();
 }
 
 function closeInviteModal() {
@@ -707,10 +709,36 @@ refreshUsersButton?.addEventListener("click", () => {
 inviteUserForm?.addEventListener("submit", async event => {
     event.preventDefault();
 
+    const fullName = inviteNameInput?.value.trim();
     const email = inviteEmailInput?.value.trim().toLowerCase();
+    const role = inviteRoleSelect?.value;
 
+    // Validar nombre
+    if (!fullName) {
+        inviteNameInput?.reportValidity();
+        return;
+    }
+
+    if (fullName.length > 120) {
+        showInviteFeedback(
+            "El nombre no puede superar los 120 caracteres.",
+            "error"
+        );
+        return;
+    }
+
+    // Validar correo
     if (!email || !inviteEmailInput.checkValidity()) {
         inviteEmailInput?.reportValidity();
+        return;
+    }
+
+    // Validar rol
+    if (!["admin", "member"].includes(role)) {
+        showInviteFeedback(
+            "Selecciona un rol válido.",
+            "error"
+        );
         return;
     }
 
@@ -729,7 +757,11 @@ inviteUserForm?.addEventListener("submit", async event => {
                     "Content-Type": "application/json",
                     Accept: "application/json"
                 },
-                body: JSON.stringify({ email })
+                body: JSON.stringify({
+                    fullName,
+                    email,
+                    role
+                })
             }
         );
 
@@ -740,10 +772,22 @@ inviteUserForm?.addEventListener("submit", async event => {
             return;
         }
 
-        if (response.status === 403) {
-            throw new Error(
-                result.error || "No tienes permisos para invitar usuarios."
+        // La invitación pudo enviarse aunque fallara
+        // el guardado posterior del nombre o del rol.
+        if (result.invitationSent && !result.success) {
+            showInviteFeedback(
+                result.error ||
+                "La invitación fue enviada, pero no se pudieron guardar todos los datos.",
+                "error"
             );
+
+            showUsersFeedback(
+                `La invitación para ${email} fue enviada, pero falta completar la configuración del usuario.`,
+                "error"
+            );
+
+            await loadUsers(true);
+            return;
         }
 
         if (!response.ok || !result.success) {
@@ -752,24 +796,29 @@ inviteUserForm?.addEventListener("submit", async event => {
             );
         }
 
+        const roleLabel = role === "admin"
+            ? "Administrador"
+            : "Colaborador";
+
         showInviteFeedback(
-            `La invitación para ${email} fue enviada correctamente. Cuando el usuario complete su acceso con Google, aparecerá en el directorio para asignarle un rol.`
+            `Invitación enviada correctamente. ${fullName} fue registrado como ${roleLabel}.`
         );
 
         inviteUserForm.reset();
 
         showUsersFeedback(
-            `Invitación enviada a ${email}. El usuario aparecerá en el directorio cuando complete su registro.`
+            `Invitación enviada a ${email}. Nombre y rol inicial registrados correctamente.`
         );
 
-        // Actualizar el directorio sin cerrar el modal.
+        // Actualizar el directorio.
         await loadUsers(true);
 
     } catch (error) {
         console.error("Error enviando invitación:", error);
 
         showInviteFeedback(
-            error.message || "Ocurrió un error al enviar la invitación.",
+            error.message ||
+            "Ocurrió un error al enviar la invitación.",
             "error"
         );
 

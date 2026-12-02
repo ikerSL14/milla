@@ -1510,11 +1510,33 @@ svg {
     transition: border-color 0.2s, box-shadow 0.2s;
 }
 
+.invite-form-group select {
+    width: 100%;
+    height: 46px;
+    padding: 0 14px;
+    border: 1px solid #3b4a57;
+    border-radius: 7px;
+    outline: none;
+    background: #17212b;
+    color: #ffffff;
+    font-family: inherit;
+    font-size: 13px;
+    transition: border-color 0.2s, box-shadow 0.2s;
+}
+
 .invite-form-group input::placeholder {
     color: #71808d;
 }
 
+.invite-form-group select::placeholder {
+    color: #71808d;
+}
+
 .invite-form-group input:focus {
+    border-color: #b99a5b;
+    box-shadow: 0 0 0 3px rgba(185, 154, 91, 0.12);
+}
+.invite-form-group select:focus {
     border-color: #b99a5b;
     box-shadow: 0 0 0 3px rgba(185, 154, 91, 0.12);
 }
