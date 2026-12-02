@@ -23,6 +23,10 @@ const usersTotal = document.getElementById("users-total");
 const usersAdmins = document.getElementById("users-admins");
 const usersMembers = document.getElementById("users-members");
 const usersUnassigned = document.getElementById("users-unassigned");
+
+const dashboardCollaboratorsTotal =
+    document.getElementById("total-collaborators");
+
 const usersResultsCount = document.getElementById("users-results-count");
 
 const usersSearch = document.getElementById("users-search");
@@ -303,6 +307,10 @@ function updateUserStats(users) {
     const members = users.filter(user =>
         getUserRole(user).key === "member"
     ).length;
+
+    if (dashboardCollaboratorsTotal) {
+    dashboardCollaboratorsTotal.textContent = total;
+}
 
     const unassigned = users.filter(user =>
         getUserRole(user).key === "unassigned"
@@ -828,6 +836,7 @@ async function verifyAdminAccess() {
         }
 
         document.body.classList.add("admin-authorized");
+        await loadUsers();
 
         console.log("Acceso administrativo verificado:", email);
 
