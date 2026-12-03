@@ -33,6 +33,26 @@ export default async (request, context) => {
             );
         }
 
+        // La conexión pertenece a una única cuenta responsable.
+        // Esta variable se configura en Netlify y no se expone al navegador.
+        const ownerEmail = (process.env.GOOGLE_DRIVE_OWNER_EMAIL || "")
+            .trim()
+            .toLowerCase();
+
+        if (!ownerEmail) {
+            return Response.json(
+                { error: "Falta configurar GOOGLE_DRIVE_OWNER_EMAIL en Netlify." },
+                { status: 500 }
+            );
+        }
+
+        if ((user.email || "").trim().toLowerCase() !== ownerEmail) {
+            return Response.json(
+                { error: "Solo la cuenta responsable puede autorizar o renovar el Drive central." },
+                { status: 403 }
+            );
+        }
+
         const clientId = process.env.GOOGLE_CLIENT_ID;
         const redirectUri = process.env.GOOGLE_REDIRECT_URI;
 

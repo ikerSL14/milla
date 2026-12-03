@@ -37,8 +37,11 @@ export default async (request, context) => {
         const clientId = process.env.GOOGLE_CLIENT_ID;
         const clientSecret = process.env.GOOGLE_CLIENT_SECRET;
         const redirectUri = process.env.GOOGLE_REDIRECT_URI;
+        const ownerEmail = (process.env.GOOGLE_DRIVE_OWNER_EMAIL || "")
+            .trim()
+            .toLowerCase();
 
-        if (!clientId || !clientSecret || !redirectUri) {
+        if (!clientId || !clientSecret || !redirectUri || !ownerEmail) {
             console.error("Falta configuración OAuth de Google.");
             return redirectToAdmin(request, "configuration-error");
         }
@@ -100,7 +103,7 @@ export default async (request, context) => {
         const refreshToken =
             tokenData.refresh_token ||
             (
-                previousConnection?.userId === stateData.userId
+                previousConnection?.email?.trim().toLowerCase() === ownerEmail
                     ? decryptPreviousToken(previousConnection)
                     : null
             );
@@ -116,7 +119,8 @@ export default async (request, context) => {
             connected: true,
             provider: "google",
             userId: stateData.userId,
-            email: stateData.email,
+            email: ownerEmail,
+            ownerEmail,
             refreshToken: encryptedRefreshToken,
             accessToken: encryptToken(tokenData.access_token),
             accessTokenExpiresAt:

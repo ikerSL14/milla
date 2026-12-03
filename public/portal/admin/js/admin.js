@@ -61,9 +61,6 @@ const driveConnectionTitle =
 const driveConnectionEmail =
     document.getElementById("drive-connection-email");
 
-const driveConnectButton =
-    document.getElementById("drive-connect-button");
-
 const driveRefreshButton =
     document.getElementById("drive-refresh-button");
 
@@ -164,8 +161,8 @@ function showDriveFeedback(message, type = "success") {
 function setDriveConnectionState(connected, email = "") {
     if (driveStatusBadge) {
         driveStatusBadge.className = connected
-            ? "drive-status-badge connected"
-            : "drive-status-badge disconnected";
+            ? "drive-status-badge is-connected"
+            : "drive-status-badge is-disconnected";
 
         driveStatusBadge.textContent = connected
             ? "Conectado"
@@ -183,12 +180,7 @@ function setDriveConnectionState(connected, email = "") {
             ? email
             : "Todavía no se ha conectado Google Drive.";
     }
-
-    if (driveConnectButton) {
-        driveConnectButton.hidden = connected;
-    }
-
-    if (driveRefreshButton) {
+if (driveRefreshButton) {
         driveRefreshButton.hidden = !connected;
     }
 }
@@ -238,67 +230,13 @@ async function loadDriveStatus() {
 
         if (driveStatusBadge) {
             driveStatusBadge.textContent = "Estado no disponible";
-            driveStatusBadge.className = "drive-status-badge disconnected";
+            driveStatusBadge.className = "drive-status-badge is-disconnected";
         }
 
         showDriveFeedback(
             "No fue posible consultar la conexión con Google Drive.",
             "error"
         );
-    }
-}
-
-async function connectGoogleDrive() {
-    if (!driveConnectButton) return;
-
-    driveConnectButton.disabled = true;
-    driveConnectButton.textContent = "Conectando...";
-
-    if (driveFeedback) {
-        driveFeedback.hidden = true;
-    }
-
-    try {
-        const response = await fetch(
-            "/.netlify/functions/drive-oauth-start",
-            {
-                method: "POST",
-                credentials: "same-origin",
-                headers: {
-                    Accept: "application/json"
-                }
-            }
-        );
-
-        if (response.status === 401) {
-            window.location.replace("/portal/");
-            return;
-        }
-
-        const result = await response.json();
-
-        if (!response.ok || !result.success) {
-            throw new Error(
-                result.error || "No fue posible iniciar la conexión."
-            );
-        }
-
-        if (!result.authorizationUrl) {
-            throw new Error("Google no proporcionó una dirección de autorización.");
-        }
-
-        window.location.assign(result.authorizationUrl);
-
-    } catch (error) {
-        console.error("Error iniciando conexión con Google:", error);
-
-        showDriveFeedback(
-            error.message || "No fue posible conectar Google Drive.",
-            "error"
-        );
-
-        driveConnectButton.disabled = false;
-        driveConnectButton.textContent = "Conectar Google Drive";
     }
 }
 
@@ -365,11 +303,6 @@ function handleDriveCallbackStatus() {
 /* -----------------------------------------
    GOOGLE DRIVE — EVENTOS
 ----------------------------------------- */
-
-driveConnectButton?.addEventListener(
-    "click",
-    connectGoogleDrive
-);
 
 driveRefreshButton?.addEventListener(
     "click",
