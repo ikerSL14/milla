@@ -1648,3 +1648,229 @@ svg {
     color: #ff8a80;
     background: rgba(229, 115, 115, 0.10);
 }
+
+
+/* =========================================
+   GOOGLE DRIVE CONNECTION
+========================================= */
+
+.drive-connection-card {
+    position: relative;
+    margin-top: 24px;
+    padding: 26px 28px;
+    background: linear-gradient(
+        135deg,
+        rgba(29, 43, 55, 0.98),
+        rgba(23, 33, 43, 0.98)
+    );
+    border: 1px solid rgba(185, 154, 91, 0.22);
+    border-radius: 14px;
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.12);
+    color: #f4f5f6;
+}
+
+.drive-connection-heading {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 20px;
+    margin-bottom: 24px;
+}
+
+.drive-connection-heading h2 {
+    margin: 7px 0 8px;
+    color: #ffffff;
+    font-size: 21px;
+    font-weight: 650;
+    letter-spacing: -0.4px;
+}
+
+.drive-connection-heading p {
+    max-width: 570px;
+    margin: 0;
+    color: #aeb8c1;
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+.drive-connection-heading .section-eyebrow {
+    color: #c5a66b;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+}
+
+.drive-status-badge {
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 8px 12px;
+    border: 1px solid rgba(185, 154, 91, 0.25);
+    border-radius: 30px;
+    background: rgba(185, 154, 91, 0.10);
+    color: #d8c18f;
+    font-size: 11px;
+    font-weight: 650;
+}
+
+.drive-status-badge.is-connected {
+    border-color: rgba(76, 175, 125, 0.28);
+    background: rgba(76, 175, 125, 0.10);
+    color: #83d5a8;
+}
+
+.drive-status-badge.is-connected::before {
+    content: "";
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #61c58d;
+    box-shadow: 0 0 8px rgba(97, 197, 141, 0.45);
+}
+
+.drive-connection-body {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 18px;
+    border: 1px solid rgba(255, 255, 255, 0.07);
+    border-radius: 11px;
+    background: rgba(255, 255, 255, 0.035);
+}
+
+.drive-icon {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    width: 48px;
+    height: 48px;
+    border: 1px solid rgba(185, 154, 91, 0.25);
+    border-radius: 12px;
+    background: rgba(185, 154, 91, 0.10);
+}
+
+.drive-icon svg {
+    width: 25px;
+    height: 25px;
+    stroke: #c5a66b;
+    stroke-width: 1.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.drive-connection-info {
+    display: flex;
+    flex: 1;
+    min-width: 0;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.drive-connection-info strong {
+    color: #f5f6f7;
+    font-size: 13px;
+    font-weight: 650;
+}
+
+.drive-connection-info span {
+    overflow-wrap: anywhere;
+    color: #aeb8c1;
+    font-size: 12px;
+}
+
+.drive-connection-actions {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+}
+
+.drive-connect-button,
+.drive-refresh-button {
+    min-height: 39px;
+    padding: 0 16px;
+    border-radius: 7px;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 650;
+    cursor: pointer;
+    transition: background 0.2s ease, border-color 0.2s ease,
+                transform 0.2s ease;
+}
+
+.drive-connect-button {
+    border: 1px solid #c5a66b;
+    background: #b99a5b;
+    color: #17212b;
+}
+
+.drive-connect-button:hover {
+    background: #cfb477;
+    transform: translateY(-1px);
+}
+
+.drive-refresh-button {
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    background: rgba(255, 255, 255, 0.06);
+    color: #e0e5e9;
+}
+
+.drive-refresh-button:hover {
+    background: rgba(255, 255, 255, 0.12);
+}
+
+.drive-connect-button:disabled,
+.drive-refresh-button:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+    transform: none;
+}
+
+.drive-feedback {
+    margin-top: 14px;
+    padding: 11px 14px;
+    border: 1px solid rgba(185, 154, 91, 0.2);
+    border-radius: 8px;
+    background: rgba(185, 154, 91, 0.08);
+    color: #d8c18f;
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+.drive-feedback[hidden],
+.drive-refresh-button[hidden] {
+    display: none !important;
+}
+
+/* Responsive */
+
+@media (max-width: 700px) {
+    .drive-connection-card {
+        padding: 20px 17px;
+    }
+
+    .drive-connection-heading {
+        flex-direction: column;
+        gap: 13px;
+    }
+
+    .drive-connection-body {
+        flex-wrap: wrap;
+        padding: 15px;
+    }
+
+    .drive-connection-info {
+        flex-basis: calc(100% - 70px);
+    }
+
+    .drive-connection-actions {
+        width: 100%;
+        flex-direction: column;
+    }
+
+    .drive-connect-button,
+    .drive-refresh-button {
+        width: 100%;
+    }
+}
