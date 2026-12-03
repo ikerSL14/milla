@@ -64,6 +64,9 @@ const driveConnectionEmail =
 const driveRefreshButton =
     document.getElementById("drive-refresh-button");
 
+const driveInitButton =
+    document.getElementById("drive-init-button");
+
 const driveFeedback =
     document.getElementById("drive-feedback");
 
@@ -180,8 +183,12 @@ function setDriveConnectionState(connected, email = "") {
             ? email
             : "Todavía no se ha conectado Google Drive.";
     }
-if (driveRefreshButton) {
+    if (driveRefreshButton) {
         driveRefreshButton.hidden = !connected;
+    }
+
+    if (driveInitButton) {
+        driveInitButton.hidden = !connected;
     }
 }
 
@@ -237,6 +244,49 @@ async function loadDriveStatus() {
             "No fue posible consultar la conexión con Google Drive.",
             "error"
         );
+    }
+}
+
+async function initializeDriveRoot() {
+    if (!driveInitButton) return;
+
+    const originalText = driveInitButton.textContent;
+    driveInitButton.disabled = true;
+    driveInitButton.textContent = "Preparando...";
+
+    try {
+        const response = await fetch("/.netlify/functions/drive-root", {
+            method: "POST",
+            credentials: "same-origin",
+            cache: "no-store",
+            headers: { Accept: "application/json" }
+        });
+
+        if (response.status === 401) {
+            window.location.replace("/portal/");
+            return;
+        }
+
+        const result = await response.json().catch(() => ({}));
+        if (!response.ok || !result.success) {
+            throw new Error(result.error || "No fue posible preparar el almacenamiento.");
+        }
+
+        showDriveFeedback(
+            result.created
+                ? `Se creó la carpeta ${result.folder.name} en el Drive central.`
+                : `El almacenamiento ${result.folder.name} ya está preparado.`,
+            "success"
+        );
+        driveInitButton.textContent = "Almacenamiento preparado";
+    } catch (error) {
+        console.error("Error preparando Google Drive:", error);
+        showDriveFeedback(
+            error.message || "No fue posible preparar el almacenamiento.",
+            "error"
+        );
+        driveInitButton.disabled = false;
+        driveInitButton.textContent = originalText;
     }
 }
 
@@ -307,6 +357,11 @@ function handleDriveCallbackStatus() {
 driveRefreshButton?.addEventListener(
     "click",
     loadDriveStatus
+);
+
+driveInitButton?.addEventListener(
+    "click",
+    initializeDriveRoot
 );
 
 /* -----------------------------------------
