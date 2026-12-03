@@ -306,6 +306,77 @@
                 </section>
 
 
+                <!-- GOOGLE DRIVE CONNECTION -->
+                <section class="drive-connection-card" data-admin-view="dashboard">
+
+                    <div class="drive-connection-heading">
+                        <div>
+                            <span class="section-eyebrow">ALMACENAMIENTO INSTITUCIONAL</span>
+                            <h2>Google Drive</h2>
+                            <p>
+                                Conecta la cuenta de Google que almacenará
+                                los documentos institucionales de MILLA.
+                            </p>
+                        </div>
+
+                        <span class="drive-status-badge" id="drive-status-badge">
+                            Consultando conexión...
+                        </span>
+                    </div>
+
+                    <div class="drive-connection-body">
+
+                        <div class="drive-icon">
+                            <svg viewBox="0 0 24 24" fill="none"
+                                aria-hidden="true">
+                                <path d="M8.5 3h7l7 12.1-3.5 6H5l-3.5-6L8.5 3z"/>
+                                <path d="M8.5 3 15.5 15.1M2.5 15.1h20"/>
+                            </svg>
+                        </div>
+
+                        <div class="drive-connection-info">
+                            <strong id="drive-connection-title">
+                                Cuenta de almacenamiento
+                            </strong>
+
+                            <span id="drive-connection-email">
+                                Todavía no se ha conectado Google Drive.
+                            </span>
+                        </div>
+
+                        <div class="drive-connection-actions">
+                            <button
+                                type="button"
+                                id="drive-connect-button"
+                                class="drive-connect-button"
+                            >
+                                Conectar Google Drive
+                            </button>
+
+                            <button
+                                type="button"
+                                id="drive-refresh-button"
+                                class="drive-refresh-button"
+                                hidden
+                            >
+                                Actualizar estado
+                            </button>
+                        </div>
+
+                    </div>
+
+                    <div
+                        class="drive-feedback"
+                        id="drive-feedback"
+                        role="status"
+                        aria-live="polite"
+                        hidden
+                    ></div>
+
+                </section>
+
+
+
                 <!-- ==========================================
                     SECCIÓN: USUARIOS Y PERMISOS
                     ========================================== -->

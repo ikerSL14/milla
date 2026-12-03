@@ -47,6 +47,30 @@ const submitInviteButton = document.getElementById("submitInvite");
 
 const usersFeedback = document.getElementById("users-feedback");
 
+
+/* -----------------------------------------
+   GOOGLE DRIVE — ELEMENTOS DEL DOM
+----------------------------------------- */
+
+const driveStatusBadge =
+    document.getElementById("drive-status-badge");
+
+const driveConnectionTitle =
+    document.getElementById("drive-connection-title");
+
+const driveConnectionEmail =
+    document.getElementById("drive-connection-email");
+
+const driveConnectButton =
+    document.getElementById("drive-connect-button");
+
+const driveRefreshButton =
+    document.getElementById("drive-refresh-button");
+
+const driveFeedback =
+    document.getElementById("drive-feedback");
+
+
 const breadcrumbTitle = document.querySelector(".breadcrumb strong");
 
 /* -----------------------------------------
@@ -124,6 +148,233 @@ function clearUsersFeedback() {
     usersFeedback.classList.remove("visible", "error");
 }
 
+
+/* -----------------------------------------
+   GOOGLE DRIVE — ESTADO Y CONEXIÓN
+----------------------------------------- */
+
+function showDriveFeedback(message, type = "success") {
+    if (!driveFeedback) return;
+
+    driveFeedback.textContent = message;
+    driveFeedback.classList.toggle("error", type === "error");
+    driveFeedback.hidden = false;
+}
+
+function setDriveConnectionState(connected, email = "") {
+    if (driveStatusBadge) {
+        driveStatusBadge.className = connected
+            ? "drive-status-badge connected"
+            : "drive-status-badge disconnected";
+
+        driveStatusBadge.textContent = connected
+            ? "Conectado"
+            : "Sin conexión";
+    }
+
+    if (driveConnectionTitle) {
+        driveConnectionTitle.textContent = connected
+            ? "Cuenta de Google conectada"
+            : "Cuenta de almacenamiento";
+    }
+
+    if (driveConnectionEmail) {
+        driveConnectionEmail.textContent = connected
+            ? email
+            : "Todavía no se ha conectado Google Drive.";
+    }
+
+    if (driveConnectButton) {
+        driveConnectButton.hidden = connected;
+    }
+
+    if (driveRefreshButton) {
+        driveRefreshButton.hidden = !connected;
+    }
+}
+
+async function loadDriveStatus() {
+    if (driveStatusBadge) {
+        driveStatusBadge.textContent = "Consultando conexión...";
+    }
+
+    try {
+        const response = await fetch(
+            "/.netlify/functions/drive-status",
+            {
+                method: "GET",
+                credentials: "same-origin",
+                cache: "no-store",
+                headers: {
+                    Accept: "application/json"
+                }
+            }
+        );
+
+        if (response.status === 401) {
+            window.location.replace("/portal/");
+            return;
+        }
+
+        if (!response.ok) {
+            throw new Error("No fue posible consultar Google Drive.");
+        }
+
+        const result = await response.json();
+
+        if (!result.success) {
+            throw new Error(
+                result.error || "Respuesta no válida del servidor."
+            );
+        }
+
+        setDriveConnectionState(
+            Boolean(result.connected),
+            result.email || ""
+        );
+
+    } catch (error) {
+        console.error("Error consultando Google Drive:", error);
+
+        if (driveStatusBadge) {
+            driveStatusBadge.textContent = "Estado no disponible";
+            driveStatusBadge.className = "drive-status-badge disconnected";
+        }
+
+        showDriveFeedback(
+            "No fue posible consultar la conexión con Google Drive.",
+            "error"
+        );
+    }
+}
+
+async function connectGoogleDrive() {
+    if (!driveConnectButton) return;
+
+    driveConnectButton.disabled = true;
+    driveConnectButton.textContent = "Conectando...";
+
+    if (driveFeedback) {
+        driveFeedback.hidden = true;
+    }
+
+    try {
+        const response = await fetch(
+            "/.netlify/functions/drive-oauth-start",
+            {
+                method: "POST",
+                credentials: "same-origin",
+                headers: {
+                    Accept: "application/json"
+                }
+            }
+        );
+
+        if (response.status === 401) {
+            window.location.replace("/portal/");
+            return;
+        }
+
+        const result = await response.json();
+
+        if (!response.ok || !result.success) {
+            throw new Error(
+                result.error || "No fue posible iniciar la conexión."
+            );
+        }
+
+        if (!result.authorizationUrl) {
+            throw new Error("Google no proporcionó una dirección de autorización.");
+        }
+
+        window.location.assign(result.authorizationUrl);
+
+    } catch (error) {
+        console.error("Error iniciando conexión con Google:", error);
+
+        showDriveFeedback(
+            error.message || "No fue posible conectar Google Drive.",
+            "error"
+        );
+
+        driveConnectButton.disabled = false;
+        driveConnectButton.textContent = "Conectar Google Drive";
+    }
+}
+
+function handleDriveCallbackStatus() {
+    const params = new URLSearchParams(window.location.search);
+    const status = params.get("drive");
+
+    if (!status) return;
+
+    const messages = {
+        connected: {
+            text: "¡Google Drive se conectó correctamente!",
+            type: "success"
+        },
+        cancelled: {
+            text: "Se canceló la autorización de Google Drive.",
+            type: "error"
+        },
+        invalid: {
+            text: "La respuesta de autorización no es válida.",
+            type: "error"
+        },
+        expired: {
+            text: "La autorización expiró. Intenta conectar nuevamente.",
+            type: "error"
+        },
+        "configuration-error": {
+            text: "Falta configurar las credenciales de Google.",
+            type: "error"
+        },
+        "token-error": {
+            text: "Google no pudo completar la autorización.",
+            type: "error"
+        },
+        "refresh-token-missing": {
+            text: "Google no proporcionó el permiso de conexión persistente. Intenta autorizar nuevamente.",
+            type: "error"
+        },
+        error: {
+            text: "Ocurrió un error al conectar Google Drive.",
+            type: "error"
+        }
+    };
+
+    const message = messages[status];
+
+    if (message) {
+        showDriveFeedback(message.text, message.type);
+    }
+
+    params.delete("drive");
+
+    const cleanUrl = new URL(window.location.href);
+    cleanUrl.searchParams.delete("drive");
+
+    window.history.replaceState(
+        {},
+        document.title,
+        cleanUrl.pathname + cleanUrl.search + cleanUrl.hash
+    );
+}
+
+
+/* -----------------------------------------
+   GOOGLE DRIVE — EVENTOS
+----------------------------------------- */
+
+driveConnectButton?.addEventListener(
+    "click",
+    connectGoogleDrive
+);
+
+driveRefreshButton?.addEventListener(
+    "click",
+    loadDriveStatus
+);
 
 /* -----------------------------------------
    MODAL DE INVITACIÓN
@@ -885,7 +1136,11 @@ async function verifyAdminAccess() {
         }
 
         document.body.classList.add("admin-authorized");
+
         await loadUsers();
+        await loadDriveStatus();
+
+        handleDriveCallbackStatus();
 
         console.log("Acceso administrativo verificado:", email);
 
