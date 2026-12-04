@@ -443,7 +443,7 @@ const viewTitles = {
 
 function showView(view) {
     if (!viewTitles[view]) return;
-    if (currentView === "documents" && view !== "documents" && (uploadDialog.open || accessDialog.open || renameDialog.open)) return;
+    if (currentView === "documents" && view !== "documents" && (uploadDialog.open || accessDialog.open || renameDialog.open || replaceDialog.open)) return;
 
     // Vistas disponibles: Dashboard, Usuarios y Documentos.
     if (!["dashboard", "users", "documents"].includes(view)) {
@@ -1305,6 +1305,7 @@ function renderDocuments() {
             actions.appendChild(documentAccessButton(file, false));
         }
         if (documentRenameAvailable(file)) actions.appendChild(documentRenameButton(file));
+        if (documentReplaceAvailable(file)) actions.appendChild(documentReplaceButton(file));
         if (!actions.childElementCount) {
             const unavailable = document.createElement("span");
             unavailable.textContent = "—";
@@ -1319,7 +1320,7 @@ function renderDocuments() {
 }
 
 function setDocumentsBusy(busy) {
-    busy = busy || uploadBusy || accessDialog.open || renameDialog.open;
+    busy = busy || uploadBusy || accessDialog.open || renameDialog.open || replaceDialog.open;
     uploadButton.disabled = busy || !documentsFolderId || documentsCreating;
     documentsPanel.setAttribute("aria-busy", String(busy));
     documentsRefresh.disabled = busy;
@@ -1333,7 +1334,7 @@ function setDocumentsBusy(busy) {
 }
 
 async function loadDocuments(folderId = null, append = false) {
-    if (!documentsPanel || currentView !== "documents" || documentsRequest || documentsCreating || documentsFolderDialog.open || uploadDialog.open || accessDialog.open || renameDialog.open) return;
+    if (!documentsPanel || currentView !== "documents" || documentsRequest || documentsCreating || documentsFolderDialog.open || uploadDialog.open || accessDialog.open || renameDialog.open || replaceDialog.open) return;
     if (append && (!documentsNextPage || folderId !== documentsFolderId)) return;
 
     const controller = new AbortController();
@@ -1451,7 +1452,7 @@ function setDocumentsCreating(busy) {
 }
 
 function openDocumentsFolderDialog() {
-    if (currentView !== "documents" || !documentsFolderId || documentsRequest || documentsCreating || documentsFolderDialog.open || uploadDialog.open || accessDialog.open || renameDialog.open) return;
+    if (currentView !== "documents" || !documentsFolderId || documentsRequest || documentsCreating || documentsFolderDialog.open || uploadDialog.open || accessDialog.open || renameDialog.open || replaceDialog.open) return;
     documentsCreateTarget = documentsFolderId;
     documentsCreateUncertain = false;
     documentsFolderForm.reset();
@@ -1634,7 +1635,7 @@ function addUploadFiles(files) {
 }
 
 function openUploadDialog() {
-    if (currentView !== "documents" || !documentsFolderId || documentsRequest || documentsCreating || documentsFolderDialog.open || uploadDialog.open || accessDialog.open || renameDialog.open) return;
+    if (currentView !== "documents" || !documentsFolderId || documentsRequest || documentsCreating || documentsFolderDialog.open || uploadDialog.open || accessDialog.open || renameDialog.open || replaceDialog.open) return;
     uploadTarget = documentsFolderId;
     uploadQueue = [];
     uploadAttempted = false;
@@ -1806,14 +1807,33 @@ function documentAccessAvailable(file) {
         /^\d+$/.test(String(file.size ?? "")) && Number(file.size) <= documentAccessMaxBytes;
 }
 
-function documentAccessButton(file, preview) {
+// Iconos locales: rutas SVG constantes; los nombres de Drive nunca se insertan como HTML.
+function documentActionButton(action, label, file, callback) {
+    const paths = {
+        open: "M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z",
+        download: "M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4",
+        rename: "m15 5 4 4M4 20l4-1L21 6l-4-4L4 15z",
+        replace: "M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z M14 3v6h6 M12 18v-6m-3 3 3-3 3 3"
+    };
     const button = document.createElement("button");
     button.type = "button";
     button.className = "document-action-button";
-    button.textContent = preview ? "Abrir" : "Descargar";
-    button.setAttribute("aria-label", `${preview ? "Visualizar" : "Descargar"} ${file.name}`);
-    button.addEventListener("click", () => openDocumentAccess(file, preview));
+    button.title = label;
+    button.setAttribute("aria-label", `${label} ${file.name}`);
+    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    svg.setAttribute("viewBox", "0 0 24 24");
+    svg.setAttribute("aria-hidden", "true");
+    svg.setAttribute("focusable", "false");
+    const path = document.createElementNS(svg.namespaceURI, "path");
+    path.setAttribute("d", paths[action]);
+    svg.append(path);
+    button.append(svg);
+    button.addEventListener("click", callback);
     return button;
+}
+
+function documentAccessButton(file, preview) {
+    return documentActionButton(preview ? "open" : "download", preview ? "Visualizar" : "Descargar", file, () => openDocumentAccess(file, preview));
 }
 
 function setAccessFeedback(message, error = false) {
@@ -1923,7 +1943,7 @@ async function readDocumentBlob(response, expected, expectedHash, onProgress) {
 
 async function openDocumentAccess(file, preview) {
     if (currentView !== "documents" || !documentsFolderId || documentsRequest || documentsCreating ||
-        documentsFolderDialog.open || uploadDialog.open || accessDialog.open || renameDialog.open || accessRequest ||
+        documentsFolderDialog.open || uploadDialog.open || accessDialog.open || renameDialog.open || replaceDialog.open || accessRequest ||
         !documentsFiles.includes(file) || !documentAccessAvailable(file)) return;
     clearDocumentAccess();
     accessTitle.textContent = preview ? "Visualizar documento" : "Descargar documento";
@@ -2097,13 +2117,7 @@ function documentRenameAvailable(file) {
 }
 
 function documentRenameButton(file) {
-    const button = document.createElement("button");
-    button.type = "button";
-    button.className = "document-action-button";
-    button.textContent = "Renombrar";
-    button.setAttribute("aria-label", `Renombrar ${file.name}`);
-    button.addEventListener("click", () => openDocumentRename(file));
-    return button;
+    return documentActionButton("rename", "Renombrar", file, () => openDocumentRename(file));
 }
 
 function setRenameFeedback(message, error = false) {
@@ -2130,7 +2144,7 @@ function setRenameBusy(busy) {
 
 function openDocumentRename(file) {
     if (currentView !== "documents" || !documentsFolderId || documentsRequest || documentsCreating ||
-        documentsFolderDialog.open || uploadDialog.open || accessDialog.open || renameDialog.open ||
+        documentsFolderDialog.open || uploadDialog.open || accessDialog.open || renameDialog.open || replaceDialog.open ||
         !documentsFiles.includes(file) || !documentRenameAvailable(file)) return;
     const extension = file.isFolder ? "" : documentNameExtension(file.name);
     renameTarget = { id: file.id, name: file.name, isFolder: file.isFolder, extension, folderId: documentsFolderId };
@@ -2236,6 +2250,198 @@ renameForm.addEventListener("submit", async event => {
         setRenameBusy(false);
     }
     if (savedName !== null) await closeDocumentRename(savedName);
+});
+
+
+/* -----------------------------------------
+   REEMPLAZAR CONTENIDO DE DOCUMENTOS
+----------------------------------------- */
+
+const replaceDialog = document.getElementById("documents-replace-dialog");
+const replaceForm = document.getElementById("documents-replace-form");
+const replaceOriginal = document.getElementById("documents-replace-original");
+const replaceHint = document.getElementById("documents-replace-hint");
+const replaceDrop = document.getElementById("documents-replace-drop");
+const replaceChoose = document.getElementById("documents-replace-choose");
+const replaceInput = document.getElementById("documents-replace-input");
+const replaceSelected = document.getElementById("documents-replace-selected");
+const replaceFeedback = document.getElementById("documents-replace-feedback");
+const replaceSubmit = document.getElementById("documents-replace-submit");
+const replaceCancel = document.getElementById("documents-replace-cancel");
+const replaceClose = document.getElementById("documents-replace-close");
+let replaceTarget = null;
+let replaceFile = null;
+let replaceBusy = false;
+let replaceAttempted = false;
+
+function documentReplaceAvailable(file) {
+    return documentRenameAvailable(file) && !file.isFolder &&
+        /^[a-z0-9][a-z0-9!#$&^_.+-]{0,126}\/[a-z0-9][a-z0-9!#$&^_.+-]{0,126}$/i.test(file.mimeType) &&
+        !file.mimeType.toLowerCase().startsWith("application/vnd.google-apps.") &&
+        typeof file.modifiedTime === "string" && file.modifiedTime.length <= 64 &&
+        Number.isFinite(Date.parse(file.modifiedTime));
+}
+
+function documentReplaceButton(file) {
+    return documentActionButton("replace", "Reemplazar", file, () => openDocumentReplace(file));
+}
+
+function setReplaceFeedback(message, error = false) {
+    replaceFeedback.textContent = message;
+    replaceFeedback.classList.toggle("error", error);
+    replaceFeedback.hidden = !message;
+}
+
+function renderReplaceState() {
+    replaceSelected.textContent = replaceFile ? `${replaceFile.name} · ${formatDocumentSize(replaceFile.size)}` : "";
+    replaceSelected.hidden = !replaceFile;
+    replaceChoose.disabled = replaceBusy || replaceAttempted;
+    replaceInput.disabled = replaceBusy || replaceAttempted;
+    replaceDrop.classList.toggle("is-disabled", replaceBusy || replaceAttempted);
+    replaceSubmit.disabled = replaceBusy || replaceAttempted || !replaceFile;
+    replaceSubmit.textContent = replaceBusy ? "Reemplazando..." : "Reemplazar documento";
+    replaceClose.disabled = replaceBusy;
+    replaceCancel.disabled = replaceBusy;
+    replaceCancel.textContent = replaceAttempted ? "Cerrar y actualizar" : "Cancelar";
+    replaceDialog.setAttribute("aria-busy", String(replaceBusy));
+    setDocumentsBusy(Boolean(documentsRequest));
+}
+
+function openDocumentReplace(file) {
+    if (currentView !== "documents" || !documentsFolderId || documentsRequest || documentsCreating ||
+        documentsFolderDialog.open || uploadDialog.open || accessDialog.open || renameDialog.open || replaceDialog.open ||
+        !documentsFiles.includes(file) || !documentReplaceAvailable(file)) return;
+    replaceTarget = { id: file.id, name: file.name, mimeType: file.mimeType,
+        modifiedTime: file.modifiedTime, folderId: documentsFolderId, extension: documentNameExtension(file.name) };
+    replaceFile = null;
+    replaceAttempted = false;
+    replaceForm.reset();
+    replaceOriginal.textContent = `${file.name} · ${formatDocumentSize(file.size)}`;
+    replaceHint.textContent = `Misma extensión (${replaceTarget.extension || "sin extensión"}) · Máximo 4 MB`;
+    if (replaceTarget.extension && /^\.[a-z0-9]+$/i.test(replaceTarget.extension)) {
+        replaceInput.accept = replaceTarget.extension;
+    } else {
+        replaceInput.removeAttribute("accept");
+    }
+    setReplaceFeedback("");
+    replaceDialog.showModal();
+    renderReplaceState();
+    replaceChoose.focus();
+}
+
+function chooseReplacement(files) {
+    if (!replaceDialog.open || !replaceTarget || replaceBusy || replaceAttempted) return;
+    replaceFile = null;
+    const file = files[0];
+    let problem = "";
+    if (files.length !== 1 || !file) problem = "Selecciona un solo archivo.";
+    else if (!file.name.trim() || file.name.length > 200 || /[\u0000-\u001f\u007f/\\]/u.test(file.name) || file.name === "." || file.name === "..") problem = "El nombre del archivo no es válido (máximo 200 caracteres).";
+    else if (!file.size || file.size > uploadMaxBytes) problem = file.size ? "El archivo supera el límite de 4 MB." : "El archivo está vacío.";
+    else if (documentNameExtension(file.name).toLowerCase() !== replaceTarget.extension.toLowerCase()) problem = "Selecciona un archivo con la misma extensión del original.";
+    else if (file.type && file.type.toLowerCase() !== "application/octet-stream" && file.type.toLowerCase() !== replaceTarget.mimeType.toLowerCase()) problem = "Selecciona un archivo del mismo tipo que el original.";
+    else replaceFile = file;
+    setReplaceFeedback(problem, Boolean(problem));
+    renderReplaceState();
+}
+
+async function closeDocumentReplace(result = null) {
+    if (!replaceDialog.open || replaceBusy) return;
+    const target = replaceTarget;
+    const refresh = replaceAttempted;
+    replaceDialog.close();
+    replaceTarget = null;
+    replaceFile = null;
+    replaceAttempted = false;
+    replaceForm.reset();
+    replaceOriginal.textContent = "";
+    replaceDrop.classList.remove("is-dragging");
+    setReplaceFeedback("");
+    renderReplaceState();
+    if (refresh && target && currentView === "documents" && documentsFolderId === target.folderId) {
+        await loadDocuments(target.folderId);
+        if (currentView !== "documents" || (documentsFolderId && documentsFolderId !== target.folderId)) return;
+        if (result) {
+            documentsSuccess.textContent = result.changed ? `Contenido de «${target.name}» actualizado en Google Drive.` : `«${target.name}» ya tenía el mismo contenido. No se realizaron cambios.`;
+            if (!documentsFolderId) documentsSuccess.textContent += " Actualiza el listado para consultarlo.";
+            documentsSuccess.hidden = false;
+        } else {
+            documentsFeedback.textContent = [documentsFeedback.textContent, "Verifica el documento actual antes de volver a reemplazarlo."].filter(Boolean).join(" ");
+            documentsFeedback.hidden = false;
+        }
+        const button = [...documentsTable.querySelectorAll("button")].find(b => b.getAttribute("aria-label") === `Reemplazar ${target.name}`);
+        if (button && !button.disabled) button.focus();
+        else if (!documentsRefresh.disabled) documentsRefresh.focus();
+    }
+}
+
+replaceChoose.addEventListener("click", () => replaceInput.click());
+replaceInput.addEventListener("change", () => {
+    if (replaceInput.files.length) chooseReplacement(replaceInput.files);
+    replaceInput.value = "";
+});
+replaceDrop.addEventListener("dragover", event => {
+    event.preventDefault();
+    if (!replaceBusy && !replaceAttempted) replaceDrop.classList.add("is-dragging");
+});
+replaceDrop.addEventListener("dragleave", () => replaceDrop.classList.remove("is-dragging"));
+replaceDrop.addEventListener("drop", event => {
+    event.preventDefault();
+    replaceDrop.classList.remove("is-dragging");
+    chooseReplacement(event.dataTransfer.files);
+});
+replaceDialog.addEventListener("dragover", event => event.preventDefault());
+replaceDialog.addEventListener("drop", event => event.preventDefault());
+replaceClose.addEventListener("click", () => closeDocumentReplace());
+replaceCancel.addEventListener("click", () => closeDocumentReplace());
+replaceDialog.addEventListener("cancel", event => {
+    event.preventDefault();
+    closeDocumentReplace();
+});
+
+replaceForm.addEventListener("submit", async event => {
+    event.preventDefault();
+    if (!replaceDialog.open || replaceBusy || replaceAttempted || !replaceTarget || !replaceFile ||
+        documentsRequest || currentView !== "documents" || replaceTarget.folderId !== documentsFolderId) return;
+    const target = replaceTarget;
+    const file = replaceFile;
+    const form = new FormData();
+    form.append("fileId", target.id);
+    form.append("folderId", target.folderId);
+    form.append("expectedName", target.name);
+    form.append("expectedModifiedTime", target.modifiedTime);
+    form.append("file", file, file.name);
+    replaceAttempted = true;
+    replaceBusy = true;
+    renderReplaceState();
+    setReplaceFeedback("Actualizando el contenido en Google Drive...");
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 65000);
+    let confirmed = null;
+    try {
+        const response = await fetch("/.netlify/functions/drive-replace", {
+            method: "POST", credentials: "same-origin", cache: "no-store", signal: controller.signal,
+            headers: { Accept: "application/json" }, body: form
+        });
+        if (response.status === 401) {
+            window.location.replace("/portal/");
+            return;
+        }
+        const result = await response.json().catch(() => null);
+        if (!response.ok || result?.success !== true || typeof result.changed !== "boolean" ||
+            result.file?.id !== target.id || result.file.name !== target.name || result.file.mimeType !== target.mimeType ||
+            result.file.isFolder !== false || Number(result.file.size) !== file.size || !Number.isFinite(Date.parse(result.file.modifiedTime))) {
+            throw new Error(typeof result?.error === "string" ? result.error : "No se pudo confirmar el reemplazo.");
+        }
+        confirmed = result;
+    } catch (error) {
+        setReplaceFeedback(`${error.name === "AbortError" ? "La solicitud tardó demasiado." : (error.message || "Error de conexión.")} Cierra y actualiza el listado antes de volver a intentar.`, true);
+    } finally {
+        clearTimeout(timeout);
+        replaceBusy = false;
+        renderReplaceState();
+    }
+    if (confirmed) await closeDocumentReplace(confirmed);
+    else replaceCancel.focus();
 });
 
 

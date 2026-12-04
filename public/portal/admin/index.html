@@ -804,6 +804,34 @@
     </form>
 </dialog>
 
+<!-- MODAL: REEMPLAZAR DOCUMENTO -->
+<dialog class="invite-modal-content documents-folder-dialog documents-upload-dialog documents-replace-dialog" id="documents-replace-dialog" aria-labelledby="documents-replace-title" aria-describedby="documents-replace-description">
+    <div class="invite-modal-header">
+        <div>
+            <span class="invite-eyebrow">GESTIÓN DOCUMENTAL</span>
+            <h2 id="documents-replace-title">Reemplazar documento</h2>
+        </div>
+        <button type="button" class="invite-close" id="documents-replace-close" aria-label="Cerrar ventana">&times;</button>
+    </div>
+    <p class="invite-description" id="documents-replace-description">Actualiza el contenido del documento existente. Se conservarán su nombre, ubicación y permisos.</p>
+    <p class="documents-folder-location">Documento actual: <strong id="documents-replace-original"></strong></p>
+    <form id="documents-replace-form">
+        <div class="documents-upload-drop" id="documents-replace-drop">
+            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4m-5 5 5-5 5 5M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>
+            <strong>Arrastra la nueva versión aquí</strong>
+            <button type="button" class="invite-cancel" id="documents-replace-choose">Seleccionar archivo</button>
+            <input type="file" id="documents-replace-input" hidden aria-label="Seleccionar nueva versión del documento">
+            <span id="documents-replace-hint"></span>
+        </div>
+        <p class="documents-replace-selected" id="documents-replace-selected" aria-live="polite" hidden></p>
+        <div class="invite-feedback" id="documents-replace-feedback" role="status" aria-live="polite" hidden></div>
+        <div class="invite-modal-actions">
+            <button type="button" class="invite-cancel" id="documents-replace-cancel">Cancelar</button>
+            <button type="submit" class="invite-submit" id="documents-replace-submit" disabled>Reemplazar documento</button>
+        </div>
+    </form>
+</dialog>
+
     <script type="module" src="./js/admin.js"></script>
 
 </body>
