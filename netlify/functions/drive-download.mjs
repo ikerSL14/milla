@@ -191,6 +191,8 @@ export default async (request, context) => {
         if (typeof file.version !== "string" || latest.version !== file.version || latest.size !== file.size) return jsonError("El documento cambió durante la descarga. Actualiza el listado e intenta nuevamente.", 409);
         const headers = {
             "Content-Type": "application/octet-stream",
+            "Content-Length": String(bytes.length),
+            "X-Milla-File-Size": String(bytes.length),
             "Content-Disposition": disposition(file.name),
             "Cache-Control": "private, no-store, max-age=0",
             "X-Content-Type-Options": "nosniff",
@@ -199,7 +201,21 @@ export default async (request, context) => {
         };
         const preview = previewType(file.mimeType, bytes);
         if (preview) headers["X-Milla-Preview-Type"] = preview;
-        return new Response(bytes, { status: 200, headers });
+        // Entregar en bloques pequeños después de todas las validaciones.
+        // No se realiza ninguna solicitud adicional a Google Drive.
+        let offset = 0;
+        const body = new ReadableStream({
+            pull(controller) {
+                if (offset < bytes.length) {
+                    const end = Math.min(offset + 64 * 1024, bytes.length);
+                    controller.enqueue(bytes.subarray(offset, end));
+                    offset = end;
+                }
+                if (offset === bytes.length) controller.close();
+            }
+        });
+        console.info("MILLA descarga preparada:", bytes.length, "bytes");
+        return new Response(body, { status: 200, headers });
     } catch (error) {
         console.error("Error descargando documento MILLA:", error.status || "DOWNLOAD_FAILED");
         if (error.message === "GOOGLE_DRIVE_NOT_CONNECTED" || error.message === "GOOGLE_DRIVE_OWNER_MISMATCH" || error.message === "GOOGLE_DRIVE_REAUTH_REQUIRED") return jsonError("Revisa la autorización de la conexión central de Google Drive.", 409);

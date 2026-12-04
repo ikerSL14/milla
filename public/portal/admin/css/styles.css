@@ -2202,33 +2202,6 @@ svg {
     display: none !important;
 }
 
-.documents-access-preview {
-    margin: 18px 0;
-    border: 1px solid #48545f;
-    border-radius: 8px;
-    overflow: hidden;
-    background: #111a23;
-    text-align: center;
-}
-
-.documents-access-preview iframe {
-    display: block;
-    width: 100%;
-    height: min(55vh, 580px);
-    border: 0;
-    background: #fff;
-}
-
-.documents-access-preview img {
-    display: block;
-    max-width: 100%;
-    max-height: 55vh;
-    width: auto;
-    height: auto;
-    object-fit: contain;
-    margin: auto;
-}
-
 .documents-access-actions {
     flex-wrap: wrap;
 }

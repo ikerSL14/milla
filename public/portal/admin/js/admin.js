@@ -1788,12 +1788,12 @@ const accessDialog = document.getElementById("documents-access-dialog");
 const accessTitle = document.getElementById("documents-access-title");
 const accessName = document.getElementById("documents-access-name");
 const accessFeedback = document.getElementById("documents-access-feedback");
-const accessPreview = document.getElementById("documents-access-preview");
 const accessDownload = document.getElementById("documents-access-download");
 const accessOpenPdf = document.getElementById("documents-access-open-pdf");
 const accessClose = document.getElementById("documents-access-close");
 const accessCancel = document.getElementById("documents-access-cancel");
 let accessRequest = null;
+let accessPendingTab = null;
 let accessUrls = [];
 let accessUsedUrls = new Set();
 let accessRetired = new Map();
@@ -1808,7 +1808,7 @@ function documentAccessButton(file, preview) {
     const button = document.createElement("button");
     button.type = "button";
     button.className = "document-action-button";
-    button.textContent = preview ? "Ver" : "Descargar";
+    button.textContent = preview ? "Abrir" : "Descargar";
     button.setAttribute("aria-label", `${preview ? "Visualizar" : "Descargar"} ${file.name}`);
     button.addEventListener("click", () => openDocumentAccess(file, preview));
     return button;
@@ -1826,9 +1826,24 @@ function createAccessUrl(blob) {
     return url;
 }
 
+function closePendingAccessTab() {
+    if (accessPendingTab && !accessPendingTab.closed) accessPendingTab.close();
+    accessPendingTab = null;
+}
+
+function prepareAccessTab() {
+    try {
+        const tab = window.open("about:blank", "_blank");
+        if (!tab) return null;
+        tab.opener = null;
+        tab.document.title = "MILLA · Abriendo documento";
+        tab.document.body.textContent = "Obteniendo documento privado de MILLA...";
+        return tab;
+    } catch { return null; }
+}
+
 function clearDocumentAccess() {
-    accessPreview.replaceChildren();
-    accessPreview.hidden = true;
+    closePendingAccessTab();
     for (const link of [accessDownload, accessOpenPdf]) {
         link.hidden = true;
         link.removeAttribute("href");
@@ -1869,7 +1884,7 @@ function downloadFileName(response, fallback) {
     return String(name || "documento").replace(/[\u0000-\u001f\u007f/\\]/gu, "_").trim() || "documento";
 }
 
-async function readDocumentBlob(response) {
+async function readDocumentBlob(response, expected, onProgress) {
     const reader = response.body?.getReader();
     if (!reader) throw new Error("No se pudo leer el contenido del documento.");
     const chunks = [];
@@ -1883,8 +1898,14 @@ async function readDocumentBlob(response) {
                 await reader.cancel().catch(() => {});
                 throw new Error("El documento supera el límite de descarga de 4 MB.");
             }
+            if (size > expected) {
+                await reader.cancel().catch(() => {});
+                throw new Error("El tamaño recibido no coincide con el documento solicitado.");
+            }
             chunks.push(value);
+            onProgress(size);
         }
+        if (size !== expected) throw new Error("La transferencia quedó incompleta. Intenta nuevamente.");
         return new Blob(chunks, { type: "application/octet-stream" });
     } finally { reader.releaseLock(); }
 }
@@ -1898,12 +1919,22 @@ async function openDocumentAccess(file, preview) {
     accessName.textContent = file.name;
     accessDialog.showModal();
     accessClose.focus();
+    if (preview) accessPendingTab = prepareAccessTab();
     const controller = new AbortController();
     accessRequest = controller;
     accessDialog.setAttribute("aria-busy", "true");
     setAccessFeedback("Obteniendo documento de Google Drive...");
     setDocumentsBusy(false);
-    const timeout = setTimeout(() => controller.abort(), 45000);
+    let received = 0;
+    let expected = null;
+    let timedOut = false;
+    const abortOnTimeout = () => { timedOut = true; controller.abort(); };
+    let idleTimeout = setTimeout(abortOnTimeout, 65000);
+    const totalTimeout = setTimeout(abortOnTimeout, 120000);
+    const resetIdle = () => {
+        clearTimeout(idleTimeout);
+        idleTimeout = setTimeout(abortOnTimeout, 30000);
+    };
     try {
         const response = await fetch("/.netlify/functions/drive-download", {
             method: "POST", credentials: "same-origin", cache: "no-store", signal: controller.signal,
@@ -1923,7 +1954,22 @@ async function openDocumentAccess(file, preview) {
         if (response.headers.get("Content-Type")?.split(";")[0].trim().toLowerCase() !== "application/octet-stream") {
             throw new Error("La respuesta del servidor no tiene el formato esperado.");
         }
-        const blob = await readDocumentBlob(response);
+        const sizeHeader = response.headers.get("X-Milla-File-Size");
+        // Compatibilidad con el despliegue anterior mientras se actualiza el frontend.
+        const declaredSize = sizeHeader ?? String(file.size);
+        if (!/^\d+$/.test(declaredSize) || Number(declaredSize) > documentAccessMaxBytes) {
+            throw new Error("El tamaño del documento no es válido o supera el límite de 4 MB.");
+        }
+        expected = Number(declaredSize);
+        resetIdle();
+        setAccessFeedback(`Recibiendo documento: 0 de ${formatDocumentSize(expected)}...`);
+        const blob = await readDocumentBlob(response, expected, size => {
+            received = size;
+            resetIdle();
+            if (accessRequest === controller) {
+                setAccessFeedback(`Recibiendo documento: ${formatDocumentSize(size)} de ${formatDocumentSize(expected)} (${expected ? Math.floor(size / expected * 100) : 100} %)...`);
+            }
+        });
         if (accessRequest !== controller || !accessDialog.open) return;
         const name = downloadFileName(response, file.name);
         accessName.textContent = name;
@@ -1934,31 +1980,25 @@ async function openDocumentAccess(file, preview) {
         if (preview && documentPreviewTypes.has(type)) {
             // Solo formatos pasivos aprobados por el servidor; nunca HTML ni SVG.
             const url = createAccessUrl(blob.slice(0, blob.size, type));
-            if (type === "application/pdf") {
-                const frame = document.createElement("iframe");
-                frame.title = "Vista previa del PDF";
-                frame.setAttribute("sandbox", "");
-                frame.referrerPolicy = "no-referrer";
-                frame.src = url;
-                accessPreview.appendChild(frame);
-                accessOpenPdf.href = url;
-                accessOpenPdf.hidden = false;
-                setAccessFeedback("Si tu navegador no muestra el PDF aquí, pulsa Abrir PDF en otra pestaña o Descarga el documento.");
+            accessOpenPdf.href = url;
+            accessOpenPdf.hidden = false;
+            const tab = accessPendingTab;
+            if (tab && !tab.closed) {
+                try {
+                    tab.location.replace(url);
+                    accessUsedUrls.add(url);
+                    accessPendingTab = null;
+                    setAccessFeedback("Documento abierto en otra pestaña. También puedes descargarlo aquí.");
+                } catch {
+                    closePendingAccessTab();
+                    setAccessFeedback("Documento listo. Pulsa Abrir en otra pestaña.");
+                }
             } else {
-                const image = document.createElement("img");
-                image.alt = name;
-                image.addEventListener("error", () => {
-                    if (accessPreview.contains(image)) {
-                        accessPreview.hidden = true;
-                        setAccessFeedback("No se pudo mostrar la imagen. Puedes descargar el archivo.", true);
-                    }
-                }, { once: true });
-                image.src = url;
-                accessPreview.appendChild(image);
-                setAccessFeedback("");
+                closePendingAccessTab();
+                setAccessFeedback("Documento listo. Pulsa Abrir en otra pestaña.");
             }
-            accessPreview.hidden = false;
         } else if (preview) {
+            closePendingAccessTab();
             setAccessFeedback("Este archivo no admite vista previa segura. Puedes descargarlo.");
         } else {
             setAccessFeedback("Documento listo. Si la descarga no comienza, pulsa Descargar.");
@@ -1966,9 +2006,14 @@ async function openDocumentAccess(file, preview) {
         }
     } catch (error) {
         if (accessRequest !== controller) return;
-        setAccessFeedback(error.name === "AbortError" ? "La solicitud tardó demasiado. Cierra la ventana e intenta nuevamente." : (error.message || "Error de conexión."), true);
+        closePendingAccessTab();
+        const detail = expected === null
+            ? "No se recibieron los encabezados del archivo."
+            : `Se recibieron ${formatDocumentSize(received)} de ${formatDocumentSize(expected)}.`;
+        setAccessFeedback(timedOut ? `La transferencia tardó demasiado. ${detail} Cierra la ventana e intenta nuevamente.` : (error.message || "Error de conexión."), true);
     } finally {
-        clearTimeout(timeout);
+        clearTimeout(idleTimeout);
+        clearTimeout(totalTimeout);
         if (accessRequest === controller) {
             accessRequest = null;
             accessDialog.setAttribute("aria-busy", "false");
@@ -1989,6 +2034,7 @@ for (const link of [accessDownload, accessOpenPdf]) {
     });
 }
 window.addEventListener("pagehide", () => {
+    closePendingAccessTab();
     accessRequest?.abort();
     for (const url of accessUrls) URL.revokeObjectURL(url);
     for (const [url, timer] of accessRetired) {
