@@ -2072,3 +2072,92 @@ svg {
     outline: 2px solid #b99a5b;
     outline-offset: 3px;
 }
+
+/* MILLA — SUBIDA DE DOCUMENTOS */
+.documents-upload-dialog {
+    max-width: 560px;
+}
+
+.documents-upload-drop {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    padding: 22px 14px;
+    border: 1px dashed #b99a5b;
+    border-radius: 8px;
+    background: #17212b;
+    text-align: center;
+    color: #d9c28f;
+    font-size: 13px;
+}
+
+.documents-upload-drop.is-dragging {
+    background: #354237;
+    border-style: solid;
+}
+
+.documents-upload-drop.is-disabled {
+    opacity: 0.65;
+}
+
+.documents-upload-drop > span {
+    color: #aeb8c1;
+    font-size: 11px;
+    line-height: 1.5;
+}
+
+.documents-upload-dialog [hidden] {
+    display: none !important;
+}
+
+.documents-upload-list {
+    list-style: none;
+    margin: 16px 0 0;
+    padding: 0;
+    max-height: 220px;
+    overflow-y: auto;
+}
+
+.documents-upload-list li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 0;
+    border-bottom: 1px solid #3b4a57;
+    font-size: 12px;
+}
+
+.documents-upload-list li > div {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.documents-upload-list li strong,
+.documents-upload-status {
+    display: block;
+}
+
+.documents-upload-status {
+    color: #aeb8c1;
+    font-size: 11px;
+    line-height: 1.5;
+    margin-top: 4px;
+}
+
+.documents-upload-status.done {
+    color: #9bd3aa;
+}
+
+.documents-upload-status.error,
+.documents-upload-status.uncertain {
+    color: #f0a2a2;
+}
+
+.documents-upload-list .invite-cancel {
+    width: auto;
+    flex-shrink: 0;
+    min-height: 32px;
+    padding: 0 10px;
+}

@@ -538,6 +538,7 @@
                             </div>
                             <div class="documents-header-actions">
                                 <button type="button" class="users-invite-button" id="documents-new-folder" disabled>+ Nueva carpeta</button>
+                                <button type="button" class="users-invite-button" id="documents-upload" disabled>↑ Subir archivos</button>
                                 <button type="button" class="users-refresh-button" id="documents-refresh">↻ Actualizar</button>
                             </div>
                         </div>
@@ -724,6 +725,34 @@
         <div class="invite-modal-actions">
             <button type="button" class="invite-cancel" id="documents-folder-cancel">Cancelar</button>
             <button type="submit" class="invite-submit" id="documents-folder-submit">Crear carpeta</button>
+        </div>
+    </form>
+</dialog>
+
+<!-- MODAL: SUBIR ARCHIVOS -->
+<dialog class="invite-modal-content documents-folder-dialog documents-upload-dialog" id="documents-upload-dialog" aria-labelledby="documents-upload-title" aria-describedby="documents-upload-description">
+    <div class="invite-modal-header">
+        <div>
+            <span class="invite-eyebrow">GESTIÓN DOCUMENTAL</span>
+            <h2 id="documents-upload-title">Subir archivos</h2>
+        </div>
+        <button type="button" class="invite-close" id="documents-upload-close" aria-label="Cerrar ventana">&times;</button>
+    </div>
+    <p class="invite-description" id="documents-upload-description">Guarda documentos en el almacenamiento central de Google Drive.</p>
+    <p class="documents-folder-location">Ubicación: <strong id="documents-upload-location"></strong></p>
+    <form id="documents-upload-form">
+        <div class="documents-upload-drop" id="documents-upload-drop">
+            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4m-5 5 5-5 5 5M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg>
+            <strong>Arrastra tus archivos aquí</strong>
+            <button type="button" class="invite-cancel" id="documents-upload-choose">Seleccionar archivos</button>
+            <input type="file" id="documents-upload-input" multiple hidden aria-label="Seleccionar archivos">
+            <span>Máximo 4 MB por archivo · Hasta 20 archivos por carga</span>
+        </div>
+        <ul class="documents-upload-list" id="documents-upload-list" aria-label="Archivos seleccionados" hidden></ul>
+        <div class="invite-feedback" id="documents-upload-feedback" role="status" aria-live="polite" hidden></div>
+        <div class="invite-modal-actions">
+            <button type="button" class="invite-cancel" id="documents-upload-cancel">Cancelar</button>
+            <button type="submit" class="invite-submit" id="documents-upload-submit" disabled>Subir archivos</button>
         </div>
     </form>
 </dialog>

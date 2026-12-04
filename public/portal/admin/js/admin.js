@@ -443,6 +443,7 @@ const viewTitles = {
 
 function showView(view) {
     if (!viewTitles[view]) return;
+    if (currentView === "documents" && view !== "documents" && uploadDialog.open) return;
 
     // Vistas disponibles: Dashboard, Usuarios y Documentos.
     if (!["dashboard", "users", "documents"].includes(view)) {
@@ -1302,6 +1303,8 @@ function renderDocuments() {
 }
 
 function setDocumentsBusy(busy) {
+    busy = busy || uploadBusy;
+    uploadButton.disabled = busy || !documentsFolderId || documentsCreating;
     documentsPanel.setAttribute("aria-busy", String(busy));
     documentsRefresh.disabled = busy;
     documentsNewFolder.disabled = busy || !documentsFolderId || documentsCreating;
@@ -1314,7 +1317,7 @@ function setDocumentsBusy(busy) {
 }
 
 async function loadDocuments(folderId = null, append = false) {
-    if (!documentsPanel || currentView !== "documents" || documentsRequest || documentsCreating || documentsFolderDialog.open) return;
+    if (!documentsPanel || currentView !== "documents" || documentsRequest || documentsCreating || documentsFolderDialog.open || uploadDialog.open) return;
     if (append && (!documentsNextPage || folderId !== documentsFolderId)) return;
 
     const controller = new AbortController();
@@ -1431,7 +1434,7 @@ function setDocumentsCreating(busy) {
 }
 
 function openDocumentsFolderDialog() {
-    if (currentView !== "documents" || !documentsFolderId || documentsRequest || documentsCreating || documentsFolderDialog.open) return;
+    if (currentView !== "documents" || !documentsFolderId || documentsRequest || documentsCreating || documentsFolderDialog.open || uploadDialog.open) return;
     documentsCreateTarget = documentsFolderId;
     documentsCreateUncertain = false;
     documentsFolderForm.reset();
@@ -1520,6 +1523,241 @@ documentsFolderForm?.addEventListener("submit", async event => {
             }
         }
     }
+});
+
+
+/* -----------------------------------------
+   SUBIDA DE DOCUMENTOS
+----------------------------------------- */
+
+const uploadMaxBytes = 4_000_000;
+const uploadMaxFiles = 20;
+const uploadButton = document.getElementById("documents-upload");
+const uploadDialog = document.getElementById("documents-upload-dialog");
+const uploadForm = document.getElementById("documents-upload-form");
+const uploadLocation = document.getElementById("documents-upload-location");
+const uploadInput = document.getElementById("documents-upload-input");
+const uploadDrop = document.getElementById("documents-upload-drop");
+const uploadChoose = document.getElementById("documents-upload-choose");
+const uploadList = document.getElementById("documents-upload-list");
+const uploadFeedback = document.getElementById("documents-upload-feedback");
+const uploadClose = document.getElementById("documents-upload-close");
+const uploadCancel = document.getElementById("documents-upload-cancel");
+const uploadSubmit = document.getElementById("documents-upload-submit");
+let uploadTarget = null;
+let uploadQueue = [];
+let uploadBusy = false;
+let uploadAttempted = false;
+
+function setUploadFeedback(message, isError = false) {
+    uploadFeedback.textContent = message;
+    uploadFeedback.classList.toggle("error", isError);
+    uploadFeedback.hidden = !message;
+}
+
+function renderUploadQueue() {
+    uploadList.replaceChildren();
+    for (const entry of uploadQueue) {
+        const row = document.createElement("li");
+        const details = document.createElement("div");
+        const name = document.createElement("strong");
+        name.textContent = entry.file.name;
+        const status = document.createElement("span");
+        status.className = `documents-upload-status ${entry.state}`;
+        status.textContent = `${formatDocumentSize(entry.file.size)} · ${entry.message}`;
+        details.append(name, status);
+        row.append(details);
+        if (!uploadBusy && !uploadAttempted) {
+            const remove = document.createElement("button");
+            remove.type = "button";
+            remove.className = "invite-cancel";
+            remove.textContent = "Quitar";
+            remove.setAttribute("aria-label", `Quitar ${entry.file.name}`);
+            remove.addEventListener("click", () => {
+                uploadQueue = uploadQueue.filter(item => item !== entry);
+                renderUploadQueue();
+            });
+            row.append(remove);
+        }
+        uploadList.append(row);
+    }
+    uploadList.hidden = !uploadQueue.length;
+    uploadChoose.disabled = uploadBusy || uploadAttempted;
+    uploadInput.disabled = uploadBusy || uploadAttempted;
+    uploadSubmit.disabled = uploadBusy || uploadAttempted || !uploadQueue.length;
+    uploadSubmit.hidden = uploadAttempted && !uploadBusy;
+    uploadSubmit.textContent = uploadBusy ? "Subiendo..." : "Subir archivos";
+    uploadCancel.disabled = uploadBusy;
+    uploadClose.disabled = uploadBusy;
+    uploadCancel.textContent = uploadAttempted ? "Cerrar y actualizar" : "Cancelar";
+    uploadDialog.setAttribute("aria-busy", String(uploadBusy));
+    uploadDrop.classList.toggle("is-disabled", uploadBusy || uploadAttempted);
+}
+
+function addUploadFiles(files) {
+    if (!uploadDialog.open || uploadBusy || uploadAttempted) return;
+    const problems = [];
+    for (const file of files) {
+        if (uploadQueue.length >= uploadMaxFiles) {
+            problems.push("Máximo 20 archivos por selección.");
+            break;
+        }
+        if (!file.name.trim() || file.name.length > 200 || /[\u0000-\u001f\u007f/\\]/u.test(file.name) || file.name === "." || file.name === "..") {
+            problems.push(`${file.name}: nombre no válido.`);
+        } else if (!file.size || file.size > uploadMaxBytes) {
+            problems.push(`${file.name}: ${file.size ? "supera los 4 MB" : "archivo vacío"}.`);
+        } else if (uploadQueue.some(entry => entry.file.name === file.name && entry.file.size === file.size && entry.file.lastModified === file.lastModified)) {
+            problems.push(`${file.name}: ya está seleccionado.`);
+        } else {
+            uploadQueue.push({ file, state: "pending", message: "Pendiente" });
+        }
+    }
+    setUploadFeedback(problems.slice(0, 4).join(" ") + (problems.length > 4 ? ` (${problems.length - 4} avisos adicionales).` : ""), Boolean(problems.length));
+    renderUploadQueue();
+}
+
+function openUploadDialog() {
+    if (currentView !== "documents" || !documentsFolderId || documentsRequest || documentsCreating || documentsFolderDialog.open || uploadDialog.open) return;
+    uploadTarget = documentsFolderId;
+    uploadQueue = [];
+    uploadAttempted = false;
+    uploadForm.reset();
+    uploadLocation.textContent = documentsPath.map(folder => folder.name).join(" / ");
+    setUploadFeedback("");
+    renderUploadQueue();
+    uploadDialog.showModal();
+    uploadChoose.focus();
+}
+
+async function closeUploadDialog() {
+    if (!uploadDialog.open || uploadBusy) return;
+    const folderId = uploadTarget;
+    const attempted = uploadAttempted;
+    const completed = uploadQueue.filter(entry => entry.state === "done").length;
+    const failed = uploadQueue.some(entry => entry.state === "error");
+    const uncertain = uploadQueue.some(entry => entry.state === "uncertain");
+    uploadDialog.close();
+    uploadTarget = null;
+    uploadQueue = [];
+    uploadAttempted = false;
+    uploadForm.reset();
+    setUploadFeedback("");
+    renderUploadQueue();
+    if (attempted && currentView === "documents" && documentsFolderId === folderId) {
+        await loadDocuments(folderId);
+        if (currentView !== "documents" || (documentsFolderId && documentsFolderId !== folderId)) return;
+        if (completed) {
+            documentsSuccess.textContent = `${completed} ${completed === 1 ? "archivo subido" : "archivos subidos"} a Google Drive.${documentsFolderId ? "" : " Actualiza el listado para consultarlos."}`;
+            documentsSuccess.hidden = false;
+        }
+        if (failed || uncertain) {
+            const warning = uncertain ? "Una subida no pudo confirmarse. Verifica el listado y Google Drive antes de volver a seleccionarla para evitar duplicados." : "La carga se detuvo por un error. Revisa el listado y selecciona únicamente los archivos que falten.";
+            documentsFeedback.textContent = [documentsFeedback.textContent, warning].filter(Boolean).join(" ");
+            documentsFeedback.hidden = false;
+        }
+    }
+    if (!uploadButton.disabled && currentView === "documents") uploadButton.focus();
+}
+
+uploadButton.addEventListener("click", openUploadDialog);
+uploadChoose.addEventListener("click", () => uploadInput.click());
+uploadInput.addEventListener("change", () => {
+    addUploadFiles(uploadInput.files);
+    uploadInput.value = "";
+});
+uploadDrop.addEventListener("dragover", event => {
+    event.preventDefault();
+    event.dataTransfer.dropEffect = uploadBusy || uploadAttempted ? "none" : "copy";
+    uploadDrop.classList.toggle("is-dragging", !uploadBusy && !uploadAttempted);
+});
+uploadDrop.addEventListener("dragleave", () => uploadDrop.classList.remove("is-dragging"));
+uploadDrop.addEventListener("drop", event => {
+    event.preventDefault();
+    uploadDrop.classList.remove("is-dragging");
+    addUploadFiles(event.dataTransfer.files);
+});
+// No permitir que soltar un archivo fuera del área abra el archivo en esta pestaña.
+uploadDialog.addEventListener("dragover", event => event.preventDefault());
+uploadDialog.addEventListener("drop", event => event.preventDefault());
+uploadClose.addEventListener("click", closeUploadDialog);
+uploadCancel.addEventListener("click", closeUploadDialog);
+uploadDialog.addEventListener("cancel", event => {
+    event.preventDefault();
+    closeUploadDialog();
+});
+window.addEventListener("beforeunload", event => {
+    if (uploadBusy) {
+        event.preventDefault();
+        event.returnValue = "";
+    }
+});
+
+uploadForm.addEventListener("submit", async event => {
+    event.preventDefault();
+    if (uploadBusy || uploadAttempted || !uploadDialog.open || !uploadQueue.length || currentView !== "documents" || documentsRequest || documentsCreating || !uploadTarget || uploadTarget !== documentsFolderId) return;
+    const folderId = uploadTarget;
+    uploadBusy = true;
+    uploadAttempted = true;
+    setDocumentsBusy(false);
+    let completed = 0;
+    let stopped = false;
+    try {
+        for (const entry of uploadQueue) {
+            entry.state = "uploading";
+            entry.message = "Subiendo...";
+            setUploadFeedback(`Subiendo ${completed + 1} de ${uploadQueue.length} archivos a Google Drive...`);
+            renderUploadQueue();
+            const controller = new AbortController();
+            const timeout = setTimeout(() => controller.abort(), 60000);
+            let uncertain = true;
+            try {
+                const form = new FormData();
+                form.append("folderId", folderId);
+                form.append("file", entry.file, entry.file.name);
+                const response = await fetch("/.netlify/functions/drive-upload", {
+                    method: "POST",
+                    credentials: "same-origin",
+                    cache: "no-store",
+                    signal: controller.signal,
+                    headers: { Accept: "application/json" },
+                    body: form
+                });
+                const result = await response.json().catch(() => null);
+                if (!response.ok || !result?.success || !result.file?.id || result.file.name !== entry.file.name || result.file.isFolder !== false || Number(result.file.size) !== entry.file.size) {
+                    uncertain = response.status >= 500 || response.ok || !result;
+                    if (response.status === 401) {
+                        window.location.replace("/portal/");
+                        throw new Error("La sesión ha expirado.");
+                    }
+                    throw new Error(typeof result?.error === "string" ? result.error : `No fue posible confirmar la subida (HTTP ${response.status}).`);
+                }
+                entry.state = "done";
+                entry.message = "Subido correctamente";
+                completed++;
+            } catch (error) {
+                entry.state = uncertain ? "uncertain" : "error";
+                entry.message = `${uncertain ? "Sin confirmar" : "Error"}: ${error.name === "AbortError" ? "La solicitud tardó demasiado." : (error.message || "Error de conexión.")}`;
+                stopped = true;
+            } finally {
+                clearTimeout(timeout);
+            }
+            if (stopped) break;
+        }
+    } finally {
+        uploadBusy = false;
+        setDocumentsBusy(false);
+        if (stopped) {
+            for (const entry of uploadQueue) {
+                if (entry.state === "pending") entry.message = "No enviado";
+            }
+            setUploadFeedback(`${completed} de ${uploadQueue.length} archivos confirmados. La carga se detuvo; cierra y actualiza antes de volver a seleccionar archivos.`, true);
+        } else {
+            setUploadFeedback(`${completed} de ${uploadQueue.length} archivos subidos correctamente.`, false);
+        }
+        renderUploadQueue();
+    }
+    if (!stopped) await closeUploadDialog();
+    else uploadCancel.focus();
 });
 
 
