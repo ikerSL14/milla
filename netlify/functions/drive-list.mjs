@@ -2,6 +2,8 @@ import { getUser, verifyRequestOrigin } from "@netlify/identity";
 import { getGoogleDriveStore } from "./lib/google-drive-store.mjs";
 import { googleDriveRequest } from "./lib/google-drive-api.mjs";
 
+import { publicationFields } from "./lib/drive-publication.mjs";
+
 const FOLDER_MIME_TYPE = "application/vnd.google-apps.folder";
 const MAX_FOLDER_DEPTH = 40;
 const PAGE_SIZE = 100;
@@ -148,7 +150,7 @@ export default async (request, context) => {
         // currentId ya fue validado como ID de Drive y descendiente de la raíz.
         const query = new URLSearchParams({
             q: `'${currentId}' in parents and trashed = false`,
-            fields: "nextPageToken,files(id,name,mimeType,size,modifiedTime,parents,trashed)",
+            fields: "nextPageToken,files(id,name,mimeType,size,modifiedTime,parents,trashed,version,headRevisionId,appProperties,capabilities(canEdit,canDownload))",
             pageSize: String(PAGE_SIZE),
             orderBy: "folder,name_natural",
             spaces: "drive"
@@ -181,7 +183,8 @@ export default async (request, context) => {
                 mimeType: file.mimeType,
                 isFolder: file.mimeType === FOLDER_MIME_TYPE,
                 size: file.size ?? null,
-                modifiedTime: file.modifiedTime ?? null
+                modifiedTime: file.modifiedTime ?? null,
+                ...publicationFields(file, root.id)
             })),
             nextPageToken: listing.nextPageToken || null
         });

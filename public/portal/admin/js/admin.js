@@ -443,7 +443,7 @@ const viewTitles = {
 
 function showView(view) {
     if (!viewTitles[view]) return;
-    if (currentView === "documents" && view !== "documents" && (uploadDialog.open || accessDialog.open || renameDialog.open || replaceDialog.open || moveDialog.open || trashDialog.open)) return;
+    if (currentView === "documents" && view !== "documents" && (uploadDialog.open || accessDialog.open || renameDialog.open || replaceDialog.open || moveDialog.open || trashDialog.open || visibilityDialog.open)) return;
 
     // Vistas disponibles: Dashboard, Usuarios y Documentos.
     if (!["dashboard", "users", "documents"].includes(view)) {
@@ -1235,7 +1235,7 @@ function documentIcon(isFolder) {
 function showDocumentsMessage(message) {
     const row = document.createElement("tr");
     const cell = document.createElement("td");
-    cell.colSpan = 5;
+    cell.colSpan = 6;
     cell.className = "users-table-message";
     cell.textContent = message;
     row.appendChild(cell);
@@ -1297,6 +1297,9 @@ function renderDocuments() {
             cell.textContent = value;
             row.appendChild(cell);
         }
+        const visibilityCell = document.createElement("td");
+        visibilityCell.appendChild(documentVisibilityControl(file));
+        row.appendChild(visibilityCell);
         const actionCell = document.createElement("td");
         const actions = document.createElement("div");
         actions.className = "document-row-actions";
@@ -1322,7 +1325,7 @@ function renderDocuments() {
 }
 
 function setDocumentsBusy(busy) {
-    busy = busy || uploadBusy || accessDialog.open || renameDialog.open || replaceDialog.open || moveDialog.open || trashDialog.open;
+    busy = busy || uploadBusy || accessDialog.open || renameDialog.open || replaceDialog.open || moveDialog.open || trashDialog.open || visibilityDialog.open;
     uploadButton.disabled = busy || !documentsFolderId || documentsCreating;
     documentsPanel.setAttribute("aria-busy", String(busy));
     documentsRefresh.disabled = busy;
@@ -1336,7 +1339,7 @@ function setDocumentsBusy(busy) {
 }
 
 async function loadDocuments(folderId = null, append = false) {
-    if (!documentsPanel || currentView !== "documents" || documentsRequest || documentsCreating || documentsFolderDialog.open || uploadDialog.open || accessDialog.open || renameDialog.open || replaceDialog.open || moveDialog.open || trashDialog.open) return;
+    if (!documentsPanel || currentView !== "documents" || documentsRequest || documentsCreating || documentsFolderDialog.open || uploadDialog.open || accessDialog.open || renameDialog.open || replaceDialog.open || moveDialog.open || trashDialog.open || visibilityDialog.open) return;
     if (append && (!documentsNextPage || folderId !== documentsFolderId)) return;
 
     const controller = new AbortController();
@@ -1454,7 +1457,7 @@ function setDocumentsCreating(busy) {
 }
 
 function openDocumentsFolderDialog() {
-    if (currentView !== "documents" || !documentsFolderId || documentsRequest || documentsCreating || documentsFolderDialog.open || uploadDialog.open || accessDialog.open || renameDialog.open || replaceDialog.open || moveDialog.open || trashDialog.open) return;
+    if (currentView !== "documents" || !documentsFolderId || documentsRequest || documentsCreating || documentsFolderDialog.open || uploadDialog.open || accessDialog.open || renameDialog.open || replaceDialog.open || moveDialog.open || trashDialog.open || visibilityDialog.open) return;
     documentsCreateTarget = documentsFolderId;
     documentsCreateUncertain = false;
     documentsFolderForm.reset();
@@ -1637,7 +1640,7 @@ function addUploadFiles(files) {
 }
 
 function openUploadDialog() {
-    if (currentView !== "documents" || !documentsFolderId || documentsRequest || documentsCreating || documentsFolderDialog.open || uploadDialog.open || accessDialog.open || renameDialog.open || replaceDialog.open || moveDialog.open || trashDialog.open) return;
+    if (currentView !== "documents" || !documentsFolderId || documentsRequest || documentsCreating || documentsFolderDialog.open || uploadDialog.open || accessDialog.open || renameDialog.open || replaceDialog.open || moveDialog.open || trashDialog.open || visibilityDialog.open) return;
     uploadTarget = documentsFolderId;
     uploadQueue = [];
     uploadAttempted = false;
@@ -1948,7 +1951,7 @@ async function readDocumentBlob(response, expected, expectedHash, onProgress) {
 
 async function openDocumentAccess(file, preview) {
     if (currentView !== "documents" || !documentsFolderId || documentsRequest || documentsCreating ||
-        documentsFolderDialog.open || uploadDialog.open || accessDialog.open || renameDialog.open || replaceDialog.open || moveDialog.open || trashDialog.open || accessRequest ||
+        documentsFolderDialog.open || uploadDialog.open || accessDialog.open || renameDialog.open || replaceDialog.open || moveDialog.open || trashDialog.open || visibilityDialog.open || accessRequest ||
         !documentsFiles.includes(file) || !documentAccessAvailable(file)) return;
     clearDocumentAccess();
     accessTitle.textContent = preview ? "Visualizar documento" : "Descargar documento";
@@ -2149,7 +2152,7 @@ function setRenameBusy(busy) {
 
 function openDocumentRename(file) {
     if (currentView !== "documents" || !documentsFolderId || documentsRequest || documentsCreating ||
-        documentsFolderDialog.open || uploadDialog.open || accessDialog.open || renameDialog.open || replaceDialog.open || moveDialog.open || trashDialog.open ||
+        documentsFolderDialog.open || uploadDialog.open || accessDialog.open || renameDialog.open || replaceDialog.open || moveDialog.open || trashDialog.open || visibilityDialog.open ||
         !documentsFiles.includes(file) || !documentRenameAvailable(file)) return;
     const extension = file.isFolder ? "" : documentNameExtension(file.name);
     renameTarget = { id: file.id, name: file.name, isFolder: file.isFolder, extension, folderId: documentsFolderId };
@@ -2314,7 +2317,7 @@ function renderReplaceState() {
 
 function openDocumentReplace(file) {
     if (currentView !== "documents" || !documentsFolderId || documentsRequest || documentsCreating ||
-        documentsFolderDialog.open || uploadDialog.open || accessDialog.open || renameDialog.open || replaceDialog.open || moveDialog.open || trashDialog.open ||
+        documentsFolderDialog.open || uploadDialog.open || accessDialog.open || renameDialog.open || replaceDialog.open || moveDialog.open || trashDialog.open || visibilityDialog.open ||
         !documentsFiles.includes(file) || !documentReplaceAvailable(file)) return;
     replaceTarget = { id: file.id, name: file.name, mimeType: file.mimeType,
         modifiedTime: file.modifiedTime, folderId: documentsFolderId, extension: documentNameExtension(file.name) };
@@ -2591,7 +2594,7 @@ async function loadMoveFolders(folderId, append = false) {
 
 function openDocumentMove(file) {
     if (currentView !== "documents" || !documentsFolderId || documentsRequest || documentsCreating ||
-        documentsFolderDialog.open || uploadDialog.open || accessDialog.open || renameDialog.open || replaceDialog.open || moveDialog.open || trashDialog.open ||
+        documentsFolderDialog.open || uploadDialog.open || accessDialog.open || renameDialog.open || replaceDialog.open || moveDialog.open || trashDialog.open || visibilityDialog.open ||
         !documentsFiles.includes(file) || !documentMoveAvailable(file) || !moveValidId(documentsPath[0]?.id)) return;
     moveTarget = { id: file.id, name: file.name, isFolder: file.isFolder, mimeType: file.mimeType, folderId: documentsFolderId, rootId: documentsPath[0].id };
     moveTitle.textContent = file.isFolder ? "Mover carpeta" : "Mover documento";
@@ -2723,7 +2726,7 @@ function renderTrashState() {
 
 function openDocumentTrash(file) {
     if (currentView !== "documents" || !moveValidId(documentsFolderId) || documentsRequest || documentsCreating ||
-        documentsFolderDialog.open || uploadDialog.open || accessDialog.open || renameDialog.open || replaceDialog.open || moveDialog.open || trashDialog.open ||
+        documentsFolderDialog.open || uploadDialog.open || accessDialog.open || renameDialog.open || replaceDialog.open || moveDialog.open || trashDialog.open || visibilityDialog.open ||
         !documentsFiles.includes(file) || !documentTrashAvailable(file)) return;
     trashTarget = { id: file.id, name: file.name, mimeType: file.mimeType, isFolder: file.isFolder,
         modifiedTime: file.modifiedTime, folderId: documentsFolderId };
@@ -2805,6 +2808,175 @@ trashForm.addEventListener("submit", async event => {
     }
     if (confirmed) await closeDocumentTrash(true);
     else trashCancel.focus();
+});
+
+/* -----------------------------------------
+   DOCUMENTOS — VISIBILIDAD Y PUBLICACIÓN
+----------------------------------------- */
+
+const visibilityDialog = document.getElementById("documents-visibility-dialog");
+const visibilityTitle = document.getElementById("documents-visibility-title");
+const visibilityOriginal = document.getElementById("documents-visibility-original");
+const visibilityDescription = document.getElementById("documents-visibility-description");
+const visibilityNote = document.getElementById("documents-visibility-note");
+const visibilityForm = document.getElementById("documents-visibility-form");
+const visibilityFeedback = document.getElementById("documents-visibility-feedback");
+const visibilitySubmit = document.getElementById("documents-visibility-submit");
+const visibilityCancel = document.getElementById("documents-visibility-cancel");
+const visibilityClose = document.getElementById("documents-visibility-close");
+let visibilityTarget = null;
+let visibilityBusy = false;
+let visibilityAttempted = false;
+
+function documentVisibilityAvailable(file) {
+    return file?.isFolder === false && moveValidId(file.id) &&
+        file.id !== documentsPath[0]?.id && typeof file.name === "string" &&
+        typeof file.mimeType === "string" && !!file.mimeType &&
+        !file.mimeType.startsWith("application/vnd.google-apps.") &&
+        typeof file.published === "boolean" && file.canPublish === true &&
+        typeof file.version === "string" && /^\d{1,30}$/.test(file.version);
+}
+
+function documentVisibilityControl(file) {
+    const available = documentVisibilityAvailable(file);
+    const control = document.createElement(available ? "button" : "span");
+    control.className = "document-visibility-control";
+    if (file.isFolder) {
+        control.textContent = "—";
+        control.title = "La publicación es individual por documento.";
+        return control;
+    }
+    if (typeof file.published !== "boolean") {
+        control.textContent = "Sin verificar";
+        control.title = "Actualiza el listado para consultar la visibilidad.";
+        return control;
+    }
+    const published = file.published === true;
+    control.classList.toggle("is-published", published);
+    const label = document.createElement("span");
+    label.textContent = published ? "Publicado" : "Privado";
+    if (available) {
+        control.type = "button";
+        control.dataset.visibilityId = file.id;
+        control.title = published ? "Retirar publicación" : "Publicar para colaboradores";
+        control.setAttribute("aria-label", `${control.title}: ${file.name} (${label.textContent})`);
+        const indicator = document.createElement("span");
+        indicator.className = "document-visibility-switch";
+        indicator.setAttribute("aria-hidden", "true");
+        control.appendChild(indicator);
+        control.addEventListener("click", () => openDocumentVisibility(file));
+    } else {
+        control.title = "No se puede cambiar la visibilidad de este documento. Se requiere un archivo compatible, editable y descargable de hasta 4 MB.";
+        control.classList.add("is-unavailable");
+    }
+    control.appendChild(label);
+    return control;
+}
+
+function setVisibilityFeedback(message, error = false) {
+    visibilityFeedback.textContent = message;
+    visibilityFeedback.classList.toggle("error", error);
+    visibilityFeedback.hidden = !message;
+}
+
+function renderVisibilityState() {
+    visibilitySubmit.disabled = visibilityBusy || visibilityAttempted || !visibilityTarget;
+    visibilitySubmit.textContent = visibilityBusy ? "Guardando..." : visibilityTarget?.published === false ? "Retirar publicación" : "Publicar documento";
+    visibilityCancel.disabled = visibilityBusy;
+    visibilityClose.disabled = visibilityBusy;
+    visibilityCancel.textContent = visibilityAttempted && !visibilityBusy ? "Cerrar y actualizar" : "Cancelar";
+    visibilityDialog.setAttribute("aria-busy", String(visibilityBusy));
+    setDocumentsBusy(Boolean(documentsRequest));
+}
+
+function openDocumentVisibility(file) {
+    if (currentView !== "documents" || !moveValidId(documentsFolderId) || documentsRequest || documentsCreating ||
+        documentsFolderDialog.open || uploadDialog.open || accessDialog.open || renameDialog.open || replaceDialog.open || moveDialog.open || trashDialog.open || visibilityDialog.open ||
+        !documentsFiles.includes(file) || !documentVisibilityAvailable(file)) return;
+    const published = !file.published;
+    visibilityTarget = { id: file.id, name: file.name, folderId: documentsFolderId, version: file.version, published };
+    visibilityAttempted = false;
+    visibilityTitle.textContent = published ? "Publicar documento" : "Retirar publicación";
+    visibilityOriginal.textContent = file.name;
+    visibilityDescription.textContent = published
+        ? "¿Deseas autorizar esta versión del documento para los colaboradores de MILLA?"
+        : "¿Deseas retirar la autorización de este documento para los colaboradores de MILLA?";
+    visibilityNote.textContent = published
+        ? "La autorización se aplica únicamente a esta versión. El archivo seguirá siendo privado en Google Drive. El acceso de colaboradores estará disponible cuando se habilite su módulo."
+        : "El documento permanecerá en Google Drive y seguirá disponible para los administradores. Las copias previamente descargadas no pueden revocarse.";
+    setVisibilityFeedback("");
+    visibilityDialog.showModal();
+    renderVisibilityState();
+    visibilityCancel.focus();
+}
+
+async function closeDocumentVisibility(saved = false) {
+    if (!visibilityDialog.open || visibilityBusy) return;
+    const target = visibilityTarget;
+    const refresh = visibilityAttempted;
+    visibilityDialog.close();
+    visibilityTarget = null;
+    visibilityAttempted = false;
+    visibilityOriginal.textContent = "";
+    setVisibilityFeedback("");
+    renderVisibilityState();
+    if (refresh && target && currentView === "documents" && documentsFolderId === target.folderId) {
+        await loadDocuments(target.folderId);
+        if (currentView !== "documents" || (documentsFolderId && documentsFolderId !== target.folderId)) return;
+        if (saved) {
+            documentsSuccess.textContent = `${target.published ? "Publicación registrada" : "Publicación retirada"}: «${target.name}».${documentsFolderId ? "" : " Actualiza el listado para consultar su estado."}`;
+            documentsSuccess.hidden = false;
+        } else {
+            documentsFeedback.textContent = [documentsFeedback.textContent, "Verifica el estado actual antes de volver a cambiar la visibilidad."].filter(Boolean).join(" ");
+            documentsFeedback.hidden = false;
+        }
+    }
+    if (target && currentView === "documents") {
+        const button = [...documentsTable.querySelectorAll("button")].find(b => b.dataset.visibilityId === target.id);
+        if (button && !button.disabled) button.focus();
+        else if (!documentsRefresh.disabled) documentsRefresh.focus();
+    }
+}
+
+visibilityClose.addEventListener("click", () => closeDocumentVisibility());
+visibilityCancel.addEventListener("click", () => closeDocumentVisibility());
+visibilityDialog.addEventListener("cancel", event => { event.preventDefault(); closeDocumentVisibility(); });
+visibilityForm.addEventListener("submit", async event => {
+    event.preventDefault();
+    if (!visibilityDialog.open || !visibilityTarget || visibilityBusy || visibilityAttempted || documentsRequest || documentsCreating ||
+        currentView !== "documents" || visibilityTarget.folderId !== documentsFolderId) return;
+    const target = visibilityTarget;
+    visibilityAttempted = true;
+    visibilityBusy = true;
+    setVisibilityFeedback("Actualizando visibilidad...");
+    renderVisibilityState();
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 65000);
+    let saved = false;
+    try {
+        const response = await fetch("/.netlify/functions/drive-visibility", {
+            method: "POST", credentials: "same-origin", cache: "no-store", signal: controller.signal,
+            headers: { "Content-Type": "application/json", Accept: "application/json" },
+            body: JSON.stringify({ fileId: target.id, expectedParentId: target.folderId,
+                expectedVersion: target.version, published: target.published, confirmed: true })
+        });
+        if (response.status === 401) { window.location.replace("/portal/"); return; }
+        const result = await response.json().catch(() => null);
+        if (!response.ok || result?.success !== true || result.file?.id !== target.id ||
+            result.file.name !== target.name || result.file.published !== target.published ||
+            typeof result.file.version !== "string" || !/^\d{1,30}$/.test(result.file.version)) {
+            throw new Error(typeof result?.error === "string" ? result.error : "No se pudo confirmar el cambio de visibilidad.");
+        }
+        saved = true;
+    } catch (error) {
+        setVisibilityFeedback(`${error.name === "AbortError" ? "La solicitud tardó demasiado." : (error.message || "Error de conexión.")} Cierra y actualiza el listado antes de volver a intentar.`, true);
+    } finally {
+        clearTimeout(timeout);
+        visibilityBusy = false;
+        renderVisibilityState();
+    }
+    if (saved) await closeDocumentVisibility(true);
+    else visibilityCancel.focus();
 });
 
 /* -----------------------------------------

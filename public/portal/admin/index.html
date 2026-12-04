@@ -558,11 +558,12 @@
                                         <th scope="col">Tipo</th>
                                         <th scope="col">Modificación</th>
                                         <th scope="col">Tamaño</th>
+                                        <th scope="col">Visibilidad</th>
                                         <th scope="col">Acciones</th>
                                     </tr>
                                 </thead>
                                 <tbody id="documents-table-body">
-                                    <tr><td colspan="5" class="users-table-message">Cargando documentos...</td></tr>
+                                    <tr><td colspan="6" class="users-table-message">Cargando documentos...</td></tr>
                                 </tbody>
                             </table>
                         </div>
@@ -872,6 +873,23 @@
         <div class="invite-modal-actions">
             <button type="button" class="invite-cancel" id="documents-trash-cancel" autofocus>Cancelar</button>
             <button type="submit" class="invite-submit documents-trash-submit" id="documents-trash-submit" disabled>Enviar a papelera</button>
+        </div>
+    </form>
+</dialog>
+
+<dialog class="invite-modal-content documents-folder-dialog documents-visibility-dialog" id="documents-visibility-dialog" aria-labelledby="documents-visibility-title" aria-describedby="documents-visibility-description documents-visibility-note">
+    <div class="invite-modal-header">
+        <div><span class="invite-eyebrow">GESTIÓN DOCUMENTAL</span><h2 id="documents-visibility-title">Publicar documento</h2></div>
+        <button type="button" class="invite-close" id="documents-visibility-close" aria-label="Cerrar ventana">&times;</button>
+    </div>
+    <p class="invite-description" id="documents-visibility-description"></p>
+    <p class="documents-folder-location">Documento: <strong id="documents-visibility-original"></strong></p>
+    <p class="documents-visibility-note" id="documents-visibility-note"></p>
+    <form id="documents-visibility-form">
+        <div class="invite-feedback" id="documents-visibility-feedback" role="status" aria-live="polite" hidden></div>
+        <div class="invite-modal-actions">
+            <button type="button" class="invite-cancel" id="documents-visibility-cancel" autofocus>Cancelar</button>
+            <button type="submit" class="invite-submit" id="documents-visibility-submit" disabled>Publicar documento</button>
         </div>
     </form>
 </dialog>

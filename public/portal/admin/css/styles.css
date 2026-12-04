@@ -2336,3 +2336,60 @@ svg {
 .documents-trash-dialog .invite-modal-actions { flex-wrap: wrap; }
 .documents-trash-dialog .documents-trash-submit { background: #b91c1c; color: #fff; border-color: #b91c1c; }
 .documents-trash-dialog .documents-trash-submit:hover:not(:disabled) { background: #991b1b; border-color: #991b1b; }
+
+
+/* MILLA — VISIBILIDAD DOCUMENTAL */
+.documents-table { min-width: 880px; }
+.documents-table td:first-child { width: 32%; }
+.document-visibility-control {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    color: #59636d;
+    font: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+button.document-visibility-control {
+    border: 1px solid #ded9cf;
+    border-radius: 6px;
+    padding: 6px 8px;
+    min-height: 36px;
+    background: #fff;
+    cursor: pointer;
+}
+button.document-visibility-control:hover:not(:disabled) { background: #f5f0e6; border-color: #b99a5b; }
+button.document-visibility-control:disabled { opacity: .55; cursor: not-allowed; }
+.document-visibility-control.is-published { color: #286345; }
+.document-visibility-switch {
+    display: inline-flex;
+    align-items: center;
+    width: 32px;
+    height: 18px;
+    padding: 2px;
+    box-sizing: border-box;
+    flex: 0 0 32px;
+    border-radius: 20px;
+    background: #707b85;
+}
+.document-visibility-switch::after {
+    content: "";
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: #fff;
+}
+.is-published .document-visibility-switch { justify-content: flex-end; background: #94763e; }
+.documents-visibility-dialog [hidden] { display: none !important; }
+.documents-visibility-note {
+    color: #e9dcc0;
+    background: #17212b;
+    border: 1px solid #3b4a57;
+    padding: 12px;
+    border-radius: 8px;
+    font-size: 13px;
+    line-height: 1.5;
+    margin: 12px 0;
+}
+.documents-visibility-dialog .invite-modal-actions { flex-wrap: wrap; }
