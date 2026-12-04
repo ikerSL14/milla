@@ -536,7 +536,10 @@
                                 <h2>Repositorio documental</h2>
                                 <p>Google Drive · Almacenamiento central</p>
                             </div>
-                            <button type="button" class="users-refresh-button" id="documents-refresh">↻ Actualizar</button>
+                            <div class="documents-header-actions">
+                                <button type="button" class="users-invite-button" id="documents-new-folder" disabled>+ Nueva carpeta</button>
+                                <button type="button" class="users-refresh-button" id="documents-refresh">↻ Actualizar</button>
+                            </div>
                         </div>
 
                         <div class="documents-toolbar">
@@ -567,6 +570,7 @@
                             <button type="button" class="users-refresh-button" id="documents-more" hidden>Cargar más</button>
                         </div>
                     </div>
+                    <div class="users-feedback visible" id="documents-success" role="status" aria-live="polite" hidden></div>
                     <div class="users-feedback error visible" id="documents-feedback" role="alert" hidden></div>
                 </section>
 
@@ -697,6 +701,32 @@
     </section>
 </div>
 
+
+<!-- MODAL: NUEVA CARPETA -->
+<dialog class="invite-modal-content documents-folder-dialog" id="documents-folder-dialog" aria-labelledby="documents-folder-title" aria-describedby="documents-folder-description">
+    <div class="invite-modal-header">
+        <div>
+            <span class="invite-eyebrow">GESTIÓN DOCUMENTAL</span>
+            <h2 id="documents-folder-title">Nueva carpeta</h2>
+        </div>
+        <button type="button" class="invite-close" id="documents-folder-close" aria-label="Cerrar ventana">&times;</button>
+    </div>
+    <p class="invite-description" id="documents-folder-description">
+        Crea una carpeta en el almacenamiento central de Google Drive.
+    </p>
+    <p class="documents-folder-location">Ubicación: <strong id="documents-folder-location"></strong></p>
+    <form id="documents-folder-form">
+        <div class="invite-form-group">
+            <label for="documents-folder-name">Nombre de la carpeta</label>
+            <input type="text" id="documents-folder-name" name="name" placeholder="Ej. Contratos" autocomplete="off" maxlength="200" required>
+        </div>
+        <div class="invite-feedback" id="documents-folder-feedback" role="status" aria-live="polite" hidden></div>
+        <div class="invite-modal-actions">
+            <button type="button" class="invite-cancel" id="documents-folder-cancel">Cancelar</button>
+            <button type="submit" class="invite-submit" id="documents-folder-submit">Crear carpeta</button>
+        </div>
+    </form>
+</dialog>
 
     <script type="module" src="./js/admin.js"></script>
 

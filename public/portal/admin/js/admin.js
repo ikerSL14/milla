@@ -1149,7 +1149,7 @@ async function verifyAdminAccess() {
 }
 
 /* -----------------------------------------
-   DOCUMENTOS — EXPLORADOR DE SOLO LECTURA
+   DOCUMENTOS — EXPLORADOR Y CREACIÓN DE CARPETAS
 ----------------------------------------- */
 
 const documentsPanel = document.getElementById("documents-panel");
@@ -1160,6 +1160,20 @@ const documentsRefresh = document.getElementById("documents-refresh");
 const documentsMore = document.getElementById("documents-more");
 const documentsCount = document.getElementById("documents-count");
 const documentsFeedback = document.getElementById("documents-feedback");
+const documentsSuccess = document.getElementById("documents-success");
+const documentsNewFolder = document.getElementById("documents-new-folder");
+const documentsFolderDialog = document.getElementById("documents-folder-dialog");
+const documentsFolderForm = document.getElementById("documents-folder-form");
+const documentsFolderName = document.getElementById("documents-folder-name");
+const documentsFolderLocation = document.getElementById("documents-folder-location");
+const documentsFolderFeedback = document.getElementById("documents-folder-feedback");
+const documentsFolderClose = document.getElementById("documents-folder-close");
+const documentsFolderCancel = document.getElementById("documents-folder-cancel");
+const documentsFolderSubmit = document.getElementById("documents-folder-submit");
+
+let documentsCreateTarget = null;
+let documentsCreating = false;
+let documentsCreateUncertain = false;
 
 let documentsFolderId = null;
 let documentsParentId = null;
@@ -1290,6 +1304,7 @@ function renderDocuments() {
 function setDocumentsBusy(busy) {
     documentsPanel.setAttribute("aria-busy", String(busy));
     documentsRefresh.disabled = busy;
+    documentsNewFolder.disabled = busy || !documentsFolderId || documentsCreating;
     documentsBack.disabled = busy || !documentsParentId;
     documentsMore.disabled = busy;
     documentsMore.hidden = !documentsNextPage;
@@ -1299,12 +1314,14 @@ function setDocumentsBusy(busy) {
 }
 
 async function loadDocuments(folderId = null, append = false) {
-    if (!documentsPanel || currentView !== "documents" || documentsRequest) return;
+    if (!documentsPanel || currentView !== "documents" || documentsRequest || documentsCreating || documentsFolderDialog.open) return;
     if (append && (!documentsNextPage || folderId !== documentsFolderId)) return;
 
     const controller = new AbortController();
     documentsRequest = controller;
     const pageToken = append ? documentsNextPage : null;
+    documentsSuccess.hidden = true;
+    documentsSuccess.textContent = "";
     documentsFeedback.hidden = true;
     documentsFeedback.textContent = "";
     if (!append) {
@@ -1370,6 +1387,9 @@ async function loadDocuments(folderId = null, append = false) {
 }
 
 function leaveDocuments() {
+    if (documentsFolderDialog.open && !documentsCreating) closeDocumentsFolderDialog();
+    documentsSuccess.hidden = true;
+    documentsSuccess.textContent = "";
     documentsRequest?.abort();
     documentsRequest = null;
     documentsFolderId = null;
@@ -1390,6 +1410,117 @@ documentsBack?.addEventListener("click", () => {
 });
 documentsRefresh?.addEventListener("click", () => loadDocuments(documentsFolderId));
 documentsMore?.addEventListener("click", () => loadDocuments(documentsFolderId, true));
+
+/* Creación de carpetas en el almacenamiento central */
+
+function setDocumentsFolderFeedback(message, isError = false) {
+    documentsFolderFeedback.textContent = message;
+    documentsFolderFeedback.classList.toggle("error", isError);
+    documentsFolderFeedback.hidden = !message;
+}
+
+function setDocumentsCreating(busy) {
+    documentsCreating = busy;
+    documentsFolderName.disabled = busy || documentsCreateUncertain;
+    documentsFolderSubmit.disabled = busy || documentsCreateUncertain;
+    documentsFolderClose.disabled = busy;
+    documentsFolderCancel.disabled = busy;
+    documentsFolderSubmit.textContent = busy ? "Creando..." : "Crear carpeta";
+    documentsFolderDialog.setAttribute("aria-busy", String(busy));
+    setDocumentsBusy(Boolean(documentsRequest));
+}
+
+function openDocumentsFolderDialog() {
+    if (currentView !== "documents" || !documentsFolderId || documentsRequest || documentsCreating || documentsFolderDialog.open) return;
+    documentsCreateTarget = documentsFolderId;
+    documentsCreateUncertain = false;
+    documentsFolderForm.reset();
+    setDocumentsFolderFeedback("");
+    documentsFolderLocation.textContent = documentsPath.map(folder => folder.name).join(" / ");
+    setDocumentsCreating(false);
+    documentsFolderDialog.showModal();
+    documentsFolderName.focus();
+}
+
+function closeDocumentsFolderDialog() {
+    if (documentsCreating || !documentsFolderDialog.open) return;
+    const uncertain = documentsCreateUncertain;
+    documentsFolderDialog.close();
+    documentsCreateTarget = null;
+    documentsCreateUncertain = false;
+    documentsFolderForm.reset();
+    setDocumentsFolderFeedback("");
+    setDocumentsCreating(false);
+    if (uncertain && currentView === "documents") {
+        documentsFeedback.textContent = "No se pudo confirmar la creación. Actualiza el listado antes de volver a intentarlo para evitar duplicados.";
+        documentsFeedback.hidden = false;
+        documentsNewFolder.disabled = true;
+    }
+}
+
+documentsNewFolder?.addEventListener("click", openDocumentsFolderDialog);
+documentsFolderClose?.addEventListener("click", closeDocumentsFolderDialog);
+documentsFolderCancel?.addEventListener("click", closeDocumentsFolderDialog);
+documentsFolderDialog?.addEventListener("cancel", event => {
+    event.preventDefault();
+    closeDocumentsFolderDialog();
+});
+
+documentsFolderForm?.addEventListener("submit", async event => {
+    event.preventDefault();
+    if (documentsCreating || documentsCreateUncertain || !documentsFolderDialog.open || currentView !== "documents" || documentsRequest || !documentsCreateTarget || documentsCreateTarget !== documentsFolderId) return;
+    const name = documentsFolderName.value.trim();
+    if (!name || name.length > 200 || /[\u0000-\u001f\u007f/\\]/u.test(name) || name === "." || name === "..") {
+        setDocumentsFolderFeedback("Escribe un nombre válido de hasta 200 caracteres, sin barras ni caracteres de control.", true);
+        documentsFolderName.focus();
+        return;
+    }
+    const folderId = documentsCreateTarget;
+    let createdName = null;
+    setDocumentsCreating(true);
+    setDocumentsFolderFeedback("Creando carpeta en Google Drive...");
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 45000);
+    try {
+        const response = await fetch("/.netlify/functions/drive-create-folder", {
+            method: "POST",
+            credentials: "same-origin",
+            cache: "no-store",
+            signal: controller.signal,
+            headers: { "Content-Type": "application/json", Accept: "application/json" },
+            body: JSON.stringify({ folderId, name })
+        });
+        if (response.status === 401) {
+            window.location.replace("/portal/");
+            return;
+        }
+        const result = await response.json().catch(() => null);
+        if (!response.ok || !result?.success || !result.folder?.id || typeof result.folder.name !== "string" || result.folder.isFolder !== true) {
+            // Una respuesta incierta no debe provocar una segunda creación automática.
+            documentsCreateUncertain = response.status >= 500 || response.ok || !result;
+            throw new Error(typeof result?.error === "string" ? result.error : "No se pudo confirmar la creación de la carpeta.");
+        }
+        createdName = result.folder.name;
+    } catch (error) {
+        if (error.name === "AbortError" || error instanceof TypeError) documentsCreateUncertain = true;
+        const message = error.name === "AbortError" ? "La solicitud tardó demasiado." : (error.message || "Error de conexión.");
+        setDocumentsFolderFeedback(documentsCreateUncertain ? `${message} Cierra la ventana y actualiza el listado antes de volver a intentar.` : message, true);
+    } finally {
+        clearTimeout(timeout);
+        setDocumentsCreating(false);
+    }
+    if (createdName !== null) {
+        closeDocumentsFolderDialog();
+        if (currentView === "documents" && documentsFolderId === folderId) {
+            await loadDocuments(folderId);
+            if (currentView === "documents" && (documentsFolderId === folderId || !documentsFolderId)) {
+                documentsSuccess.textContent = `Carpeta «${createdName}» creada en Google Drive.${documentsFolderId ? "" : " Actualiza el listado para consultarla."}`;
+                documentsSuccess.hidden = false;
+                if (!documentsNewFolder.disabled) documentsNewFolder.focus();
+            }
+        }
+    }
+});
 
 
 /* -----------------------------------------
