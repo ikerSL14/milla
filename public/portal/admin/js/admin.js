@@ -1884,30 +1884,39 @@ function downloadFileName(response, fallback) {
     return String(name || "documento").replace(/[\u0000-\u001f\u007f/\\]/gu, "_").trim() || "documento";
 }
 
-async function readDocumentBlob(response, expected, onProgress) {
+async function readDocumentBlob(response, expected, expectedHash, onProgress) {
     const reader = response.body?.getReader();
     if (!reader) throw new Error("No se pudo leer el contenido del documento.");
     const chunks = [];
     let size = 0;
+    let ended = false;
     try {
-        while (true) {
+        // El tamaño y hash vienen del servidor después de validar el archivo.
+        // No esperar EOF cuando ya se ha recibido exactamente ese tamaño.
+        while (size < expected) {
             const { done, value } = await reader.read();
-            if (done) break;
+            if (done) { ended = true; break; }
             size += value.byteLength;
             if (size > documentAccessMaxBytes) {
-                await reader.cancel().catch(() => {});
                 throw new Error("El documento supera el límite de descarga de 4 MB.");
             }
             if (size > expected) {
-                await reader.cancel().catch(() => {});
                 throw new Error("El tamaño recibido no coincide con el documento solicitado.");
             }
             chunks.push(value);
             onProgress(size);
         }
         if (size !== expected) throw new Error("La transferencia quedó incompleta. Intenta nuevamente.");
-        return new Blob(chunks, { type: "application/octet-stream" });
-    } finally { reader.releaseLock(); }
+    } finally {
+        // No esperar la promesa de cancelación: el intermediario puede no cerrar.
+        if (!ended) void reader.cancel().catch(() => {});
+        reader.releaseLock();
+    }
+    const blob = new Blob(chunks, { type: "application/octet-stream" });
+    const digest = await crypto.subtle.digest("SHA-256", await blob.arrayBuffer());
+    const actualHash = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
+    if (actualHash !== expectedHash) throw new Error("El contenido recibido no coincide con el documento original. Intenta nuevamente.");
+    return blob;
 }
 
 async function openDocumentAccess(file, preview) {
@@ -1961,16 +1970,24 @@ async function openDocumentAccess(file, preview) {
             throw new Error("El tamaño del documento no es válido o supera el límite de 4 MB.");
         }
         expected = Number(declaredSize);
+        const expectedHash = response.headers.get("X-Milla-File-SHA256");
+        if (!/^[a-f0-9]{64}$/.test(expectedHash || "")) {
+            throw new Error("No se recibió la verificación de integridad. Actualiza MILLA e intenta nuevamente.");
+        }
+        if (!globalThis.crypto?.subtle) throw new Error("La verificación del documento requiere una conexión segura HTTPS.");
         resetIdle();
         setAccessFeedback(`Recibiendo documento: 0 de ${formatDocumentSize(expected)}...`);
-        const blob = await readDocumentBlob(response, expected, size => {
+        const blob = await readDocumentBlob(response, expected, expectedHash, size => {
             received = size;
             resetIdle();
             if (accessRequest === controller) {
-                setAccessFeedback(`Recibiendo documento: ${formatDocumentSize(size)} de ${formatDocumentSize(expected)} (${expected ? Math.floor(size / expected * 100) : 100} %)...`);
+                setAccessFeedback(size === expected
+                    ? "Documento recibido. Verificando integridad..."
+                    : `Recibiendo documento: ${formatDocumentSize(size)} de ${formatDocumentSize(expected)} (${Math.floor(size / expected * 100)} %)...`);
             }
         });
         if (accessRequest !== controller || !accessDialog.open) return;
+        if (controller.signal.aborted) throw new Error("La solicitud se canceló.");
         const name = downloadFileName(response, file.name);
         accessName.textContent = name;
         accessDownload.href = createAccessUrl(blob);
@@ -2009,7 +2026,7 @@ async function openDocumentAccess(file, preview) {
         closePendingAccessTab();
         const detail = expected === null
             ? "No se recibieron los encabezados del archivo."
-            : `Se recibieron ${formatDocumentSize(received)} de ${formatDocumentSize(expected)}.`;
+            : `Se recibieron ${received.toLocaleString("es-MX")} de ${expected.toLocaleString("es-MX")} bytes (faltan ${Math.max(0, expected - received).toLocaleString("es-MX")}).`;
         setAccessFeedback(timedOut ? `La transferencia tardó demasiado. ${detail} Cierra la ventana e intenta nuevamente.` : (error.message || "Error de conexión."), true);
     } finally {
         clearTimeout(idleTimeout);

@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { getUser, verifyRequestOrigin } from "@netlify/identity";
 import { getGoogleDriveStore } from "./lib/google-drive-store.mjs";
 import { googleDriveRequest, getGoogleDriveAccessToken } from "./lib/google-drive-api.mjs";
@@ -193,6 +194,7 @@ export default async (request, context) => {
             "Content-Type": "application/octet-stream",
             "Content-Length": String(bytes.length),
             "X-Milla-File-Size": String(bytes.length),
+            "X-Milla-File-SHA256": createHash("sha256").update(bytes).digest("hex"),
             "Content-Disposition": disposition(file.name),
             "Cache-Control": "private, no-store, max-age=0",
             "X-Content-Type-Options": "nosniff",
