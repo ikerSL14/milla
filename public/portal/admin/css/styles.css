@@ -2295,3 +2295,17 @@ svg {
 .documents-replace-dialog .invite-modal-actions {
     flex-wrap: wrap;
 }
+
+/* MILLA — MOVER DOCUMENTOS */
+.documents-move-dialog { max-width: 640px; }
+.documents-move-dialog [hidden] { display: none !important; }
+.documents-move-navigation { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; }
+.documents-move-navigation .invite-cancel { width: auto; min-height: 34px; padding: 6px 12px; }
+.documents-move-path { color: #d9c28f; font-size: 13px; overflow-wrap: anywhere; margin: 12px 0; }
+.documents-move-list { display: grid; gap: 6px; max-height: 240px; overflow-y: auto; padding: 4px; border: 1px solid #3b4a57; border-radius: 8px; }
+.documents-move-list p { color: #aeb8c1; padding: 12px; margin: 0; font-size: 13px; }
+.documents-move-folder { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; border: 1px solid transparent; border-radius: 6px; background: #17212b; color: #e9e4d9; font: inherit; font-size: 13px; padding: 10px; cursor: pointer; }
+.documents-move-folder svg { flex-shrink: 0; width: 20px; height: 20px; }
+.documents-move-folder span:nth-child(2) { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.documents-move-folder:hover:not(:disabled) { border-color: #b99a5b; background: #293744; }
+.documents-move-dialog .invite-modal-actions { flex-wrap: wrap; }

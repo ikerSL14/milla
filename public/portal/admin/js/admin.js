@@ -443,7 +443,7 @@ const viewTitles = {
 
 function showView(view) {
     if (!viewTitles[view]) return;
-    if (currentView === "documents" && view !== "documents" && (uploadDialog.open || accessDialog.open || renameDialog.open || replaceDialog.open)) return;
+    if (currentView === "documents" && view !== "documents" && (uploadDialog.open || accessDialog.open || renameDialog.open || replaceDialog.open || moveDialog.open)) return;
 
     // Vistas disponibles: Dashboard, Usuarios y Documentos.
     if (!["dashboard", "users", "documents"].includes(view)) {
@@ -1306,6 +1306,7 @@ function renderDocuments() {
         }
         if (documentRenameAvailable(file)) actions.appendChild(documentRenameButton(file));
         if (documentReplaceAvailable(file)) actions.appendChild(documentReplaceButton(file));
+        if (documentMoveAvailable(file)) actions.appendChild(documentActionButton("move", "Mover", file, () => openDocumentMove(file)));
         if (!actions.childElementCount) {
             const unavailable = document.createElement("span");
             unavailable.textContent = "—";
@@ -1320,7 +1321,7 @@ function renderDocuments() {
 }
 
 function setDocumentsBusy(busy) {
-    busy = busy || uploadBusy || accessDialog.open || renameDialog.open || replaceDialog.open;
+    busy = busy || uploadBusy || accessDialog.open || renameDialog.open || replaceDialog.open || moveDialog.open;
     uploadButton.disabled = busy || !documentsFolderId || documentsCreating;
     documentsPanel.setAttribute("aria-busy", String(busy));
     documentsRefresh.disabled = busy;
@@ -1334,7 +1335,7 @@ function setDocumentsBusy(busy) {
 }
 
 async function loadDocuments(folderId = null, append = false) {
-    if (!documentsPanel || currentView !== "documents" || documentsRequest || documentsCreating || documentsFolderDialog.open || uploadDialog.open || accessDialog.open || renameDialog.open || replaceDialog.open) return;
+    if (!documentsPanel || currentView !== "documents" || documentsRequest || documentsCreating || documentsFolderDialog.open || uploadDialog.open || accessDialog.open || renameDialog.open || replaceDialog.open || moveDialog.open) return;
     if (append && (!documentsNextPage || folderId !== documentsFolderId)) return;
 
     const controller = new AbortController();
@@ -1452,7 +1453,7 @@ function setDocumentsCreating(busy) {
 }
 
 function openDocumentsFolderDialog() {
-    if (currentView !== "documents" || !documentsFolderId || documentsRequest || documentsCreating || documentsFolderDialog.open || uploadDialog.open || accessDialog.open || renameDialog.open || replaceDialog.open) return;
+    if (currentView !== "documents" || !documentsFolderId || documentsRequest || documentsCreating || documentsFolderDialog.open || uploadDialog.open || accessDialog.open || renameDialog.open || replaceDialog.open || moveDialog.open) return;
     documentsCreateTarget = documentsFolderId;
     documentsCreateUncertain = false;
     documentsFolderForm.reset();
@@ -1635,7 +1636,7 @@ function addUploadFiles(files) {
 }
 
 function openUploadDialog() {
-    if (currentView !== "documents" || !documentsFolderId || documentsRequest || documentsCreating || documentsFolderDialog.open || uploadDialog.open || accessDialog.open || renameDialog.open || replaceDialog.open) return;
+    if (currentView !== "documents" || !documentsFolderId || documentsRequest || documentsCreating || documentsFolderDialog.open || uploadDialog.open || accessDialog.open || renameDialog.open || replaceDialog.open || moveDialog.open) return;
     uploadTarget = documentsFolderId;
     uploadQueue = [];
     uploadAttempted = false;
@@ -1813,6 +1814,7 @@ function documentActionButton(action, label, file, callback) {
         open: "M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z M15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z",
         download: "M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4",
         rename: "m15 5 4 4M4 20l4-1L21 6l-4-4L4 15z",
+        move: "M3 7V5h6l2 2h10v14H3v-8 M2 11h12m-4-4 4 4-4 4",
         replace: "M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z M14 3v6h6 M12 18v-6m-3 3 3-3 3 3"
     };
     const button = document.createElement("button");
@@ -1943,7 +1945,7 @@ async function readDocumentBlob(response, expected, expectedHash, onProgress) {
 
 async function openDocumentAccess(file, preview) {
     if (currentView !== "documents" || !documentsFolderId || documentsRequest || documentsCreating ||
-        documentsFolderDialog.open || uploadDialog.open || accessDialog.open || renameDialog.open || replaceDialog.open || accessRequest ||
+        documentsFolderDialog.open || uploadDialog.open || accessDialog.open || renameDialog.open || replaceDialog.open || moveDialog.open || accessRequest ||
         !documentsFiles.includes(file) || !documentAccessAvailable(file)) return;
     clearDocumentAccess();
     accessTitle.textContent = preview ? "Visualizar documento" : "Descargar documento";
@@ -2144,7 +2146,7 @@ function setRenameBusy(busy) {
 
 function openDocumentRename(file) {
     if (currentView !== "documents" || !documentsFolderId || documentsRequest || documentsCreating ||
-        documentsFolderDialog.open || uploadDialog.open || accessDialog.open || renameDialog.open || replaceDialog.open ||
+        documentsFolderDialog.open || uploadDialog.open || accessDialog.open || renameDialog.open || replaceDialog.open || moveDialog.open ||
         !documentsFiles.includes(file) || !documentRenameAvailable(file)) return;
     const extension = file.isFolder ? "" : documentNameExtension(file.name);
     renameTarget = { id: file.id, name: file.name, isFolder: file.isFolder, extension, folderId: documentsFolderId };
@@ -2309,7 +2311,7 @@ function renderReplaceState() {
 
 function openDocumentReplace(file) {
     if (currentView !== "documents" || !documentsFolderId || documentsRequest || documentsCreating ||
-        documentsFolderDialog.open || uploadDialog.open || accessDialog.open || renameDialog.open || replaceDialog.open ||
+        documentsFolderDialog.open || uploadDialog.open || accessDialog.open || renameDialog.open || replaceDialog.open || moveDialog.open ||
         !documentsFiles.includes(file) || !documentReplaceAvailable(file)) return;
     replaceTarget = { id: file.id, name: file.name, mimeType: file.mimeType,
         modifiedTime: file.modifiedTime, folderId: documentsFolderId, extension: documentNameExtension(file.name) };
@@ -2444,6 +2446,239 @@ replaceForm.addEventListener("submit", async event => {
     else replaceCancel.focus();
 });
 
+
+
+/* -----------------------------------------
+   MOVER ARCHIVOS Y CARPETAS
+----------------------------------------- */
+const moveDialog = document.getElementById("documents-move-dialog");
+const moveForm = document.getElementById("documents-move-form");
+const moveTitle = document.getElementById("documents-move-title");
+const moveOriginal = document.getElementById("documents-move-original");
+const movePath = document.getElementById("documents-move-path");
+const moveList = document.getElementById("documents-move-list");
+const moveBack = document.getElementById("documents-move-back");
+const moveRoot = document.getElementById("documents-move-root");
+const moveMore = document.getElementById("documents-move-more");
+const moveRetry = document.getElementById("documents-move-retry");
+const moveFeedback = document.getElementById("documents-move-feedback");
+const moveSubmit = document.getElementById("documents-move-submit");
+const moveCancel = document.getElementById("documents-move-cancel");
+const moveClose = document.getElementById("documents-move-close");
+const moveDestination = document.getElementById("documents-move-destination");
+let moveTarget = null;
+let moveBreadcrumbs = [];
+let moveFolders = [];
+let moveNextPage = null;
+let moveRequest = null;
+let moveBusy = false;
+let moveAttempted = false;
+let moveListValid = false;
+let moveRetryId = null;
+
+function moveValidId(id) { return typeof id === "string" && /^[a-zA-Z0-9_-]{1,256}$/.test(id); }
+
+function documentMoveAvailable(file) {
+    return moveValidId(file.id) && file.id !== documentsPath[0]?.id &&
+        typeof file.name === "string" && file.name.length > 0 && file.name.length <= 4096 &&
+        typeof file.mimeType === "string" && file.mimeType.length > 0 &&
+        file.mimeType !== "application/vnd.google-apps.shortcut";
+}
+
+function setMoveFeedback(message, error = false) {
+    moveFeedback.textContent = message;
+    moveFeedback.classList.toggle("error", error);
+    moveFeedback.hidden = !message;
+}
+
+function renderMoveState() {
+    const locked = Boolean(moveRequest) || moveBusy || moveAttempted;
+    const destination = moveBreadcrumbs.at(-1)?.id;
+    const same = destination === moveTarget?.folderId;
+    const circular = moveBreadcrumbs.some(folder => folder.id === moveTarget?.id);
+    movePath.textContent = moveBreadcrumbs.map(folder => folder.name).join(" / ") || "MILLA_DOCUMENTOS";
+    moveDestination.textContent = moveListValid && destination ? (same ? "Esta es la ubicación actual." : `Destino: ${movePath.textContent}`) : "Selecciona una carpeta de destino.";
+    moveBack.disabled = locked || moveBreadcrumbs.length < 2;
+    moveRoot.disabled = locked || (moveListValid && moveBreadcrumbs.length === 1);
+    moveMore.hidden = !moveNextPage || !moveListValid;
+    moveMore.disabled = locked;
+    moveRetry.hidden = moveListValid || Boolean(moveRequest) || moveAttempted;
+    moveRetry.disabled = locked;
+    moveSubmit.disabled = locked || !moveTarget || !moveListValid || !destination || same || circular;
+    moveSubmit.textContent = moveBusy ? "Moviendo..." : "Mover aquí";
+    moveCancel.disabled = moveBusy;
+    moveClose.disabled = moveBusy;
+    moveCancel.textContent = moveAttempted ? "Cerrar y actualizar" : "Cancelar";
+    moveDialog.setAttribute("aria-busy", String(Boolean(moveRequest) || moveBusy));
+    moveList.replaceChildren();
+    for (const folder of moveFolders) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "documents-move-folder";
+        button.disabled = locked || folder.id === moveTarget?.id;
+        if (folder.id === moveTarget?.id) button.title = "No puedes mover una carpeta dentro de sí misma.";
+        const name = document.createElement("span");
+        name.textContent = folder.name;
+        const arrow = document.createElement("span");
+        arrow.textContent = "›";
+        arrow.setAttribute("aria-hidden", "true");
+        button.append(documentIcon(true), name, arrow);
+        button.addEventListener("click", () => loadMoveFolders(folder.id));
+        moveList.append(button);
+    }
+    if (!moveFolders.length) {
+        const message = document.createElement("p");
+        message.textContent = moveRequest ? "Consultando carpetas..." : !moveListValid ? "Listado no disponible." : moveNextPage ? "No hay carpetas en esta página. Puedes cargar más." : "No hay subcarpetas.";
+        moveList.append(message);
+    }
+    setDocumentsBusy(Boolean(documentsRequest));
+}
+
+async function loadMoveFolders(folderId, append = false) {
+    if (!moveDialog.open || !moveTarget || moveRequest || moveBusy || moveAttempted) return;
+    if (!moveValidId(folderId) || folderId === moveTarget.id || (append && (!moveNextPage || !moveListValid || folderId !== moveBreadcrumbs.at(-1)?.id))) return;
+    const target = moveTarget;
+    const controller = new AbortController();
+    moveRequest = controller;
+    const pageToken = append ? moveNextPage : null;
+    moveRetryId = folderId;
+    moveListValid = false;
+    if (!append) { moveFolders = []; moveNextPage = null; }
+    setMoveFeedback("Consultando carpetas de Google Drive...");
+    renderMoveState();
+    const timeout = setTimeout(() => controller.abort(), 65000);
+    try {
+        const response = await fetch("/.netlify/functions/drive-list", {
+            method: "POST", credentials: "same-origin", cache: "no-store", signal: controller.signal,
+            headers: { "Content-Type": "application/json", Accept: "application/json" },
+            body: JSON.stringify({ folderId, pageToken })
+        });
+        if (moveRequest !== controller) return;
+        if (response.status === 401) { window.location.replace("/portal/"); return; }
+        const result = await response.json().catch(() => null);
+        if (moveRequest !== controller) return;
+        if (!response.ok || result?.success !== true) throw new Error(typeof result?.error === "string" ? result.error : "No fue posible consultar las carpetas.");
+        const crumbs = result.breadcrumbs;
+        if (result.folder?.id !== folderId || !Array.isArray(crumbs) || !crumbs.length ||
+            crumbs[0]?.id !== target.rootId || crumbs.at(-1)?.id !== folderId ||
+            crumbs.some(folder => !moveValidId(folder?.id) || typeof folder.name !== "string" || folder.id === target.id) ||
+            new Set(crumbs.map(folder => folder.id)).size !== crumbs.length || !Array.isArray(result.files) ||
+            (result.nextPageToken != null && (typeof result.nextPageToken !== "string" || !result.nextPageToken || result.nextPageToken.length > 8192 || result.nextPageToken === pageToken))) {
+            throw new Error("No se pudo validar la ubicación de destino.");
+        }
+        const folders = new Map((append ? moveFolders : []).map(folder => [folder.id, folder]));
+        for (const folder of result.files) {
+            if (folder?.isFolder === true && folder.mimeType === "application/vnd.google-apps.folder" && moveValidId(folder.id) && typeof folder.name === "string" && !crumbs.some(crumb => crumb.id === folder.id)) folders.set(folder.id, folder);
+        }
+        moveBreadcrumbs = crumbs;
+        moveFolders = [...folders.values()];
+        moveNextPage = result.nextPageToken || null;
+        moveListValid = true;
+        setMoveFeedback("");
+    } catch (error) {
+        if (moveRequest !== controller) return;
+        moveFolders = [];
+        moveNextPage = null;
+        setMoveFeedback(error.name === "AbortError" ? "La consulta tardó demasiado. Intenta nuevamente." : (error.message || "Error de conexión."), true);
+    } finally {
+        clearTimeout(timeout);
+        if (moveRequest === controller) { moveRequest = null; renderMoveState(); }
+    }
+}
+
+function openDocumentMove(file) {
+    if (currentView !== "documents" || !documentsFolderId || documentsRequest || documentsCreating ||
+        documentsFolderDialog.open || uploadDialog.open || accessDialog.open || renameDialog.open || replaceDialog.open || moveDialog.open ||
+        !documentsFiles.includes(file) || !documentMoveAvailable(file) || !moveValidId(documentsPath[0]?.id)) return;
+    moveTarget = { id: file.id, name: file.name, isFolder: file.isFolder, mimeType: file.mimeType, folderId: documentsFolderId, rootId: documentsPath[0].id };
+    moveTitle.textContent = file.isFolder ? "Mover carpeta" : "Mover documento";
+    moveOriginal.textContent = file.name;
+    moveBreadcrumbs = []; moveFolders = []; moveNextPage = null; moveListValid = false;
+    moveAttempted = false; moveRetryId = moveTarget.rootId;
+    setMoveFeedback("");
+    moveDialog.showModal();
+    renderMoveState();
+    moveCancel.focus();
+    loadMoveFolders(moveTarget.rootId);
+}
+
+async function closeDocumentMove(result = null) {
+    if (!moveDialog.open || moveBusy) return;
+    const target = moveTarget;
+    const refresh = moveAttempted;
+    const destinationName = moveBreadcrumbs.map(folder => folder.name).join(" / ");
+    const request = moveRequest;
+    moveRequest = null;
+    request?.abort();
+    moveDialog.close();
+    moveTarget = null; moveBreadcrumbs = []; moveFolders = []; moveNextPage = null;
+    moveListValid = false; moveAttempted = false; moveRetryId = null;
+    setMoveFeedback("");
+    renderMoveState();
+    if (refresh && target && currentView === "documents" && documentsFolderId === target.folderId) {
+        await loadDocuments(target.folderId);
+        if (currentView !== "documents" || (documentsFolderId && documentsFolderId !== target.folderId)) return;
+        if (result) {
+            documentsSuccess.textContent = result.changed ? `«${target.name}» se movió a ${destinationName}.` : "El documento ya estaba en la ubicación seleccionada.";
+            if (!documentsFolderId) documentsSuccess.textContent += " Actualiza el listado para consultarlo.";
+            documentsSuccess.hidden = false;
+        } else {
+            documentsFeedback.textContent = [documentsFeedback.textContent, "Verifica la ubicación actual del documento antes de volver a moverlo."].filter(Boolean).join(" ");
+            documentsFeedback.hidden = false;
+        }
+    }
+    if (target && currentView === "documents") {
+        const button = [...documentsTable.querySelectorAll("button")].find(b => b.getAttribute("aria-label") === `Mover ${target.name}`);
+        if (button && !button.disabled) button.focus();
+        else if (!documentsRefresh.disabled) documentsRefresh.focus();
+    }
+}
+
+moveBack.addEventListener("click", () => loadMoveFolders(moveBreadcrumbs.at(-2)?.id));
+moveRoot.addEventListener("click", () => loadMoveFolders(moveTarget?.rootId));
+moveMore.addEventListener("click", () => loadMoveFolders(moveBreadcrumbs.at(-1)?.id, true));
+moveRetry.addEventListener("click", () => loadMoveFolders(moveRetryId));
+moveClose.addEventListener("click", () => closeDocumentMove());
+moveCancel.addEventListener("click", () => closeDocumentMove());
+moveDialog.addEventListener("cancel", event => { event.preventDefault(); closeDocumentMove(); });
+moveForm.addEventListener("submit", async event => {
+    event.preventDefault();
+    if (!moveDialog.open || !moveTarget || moveRequest || moveBusy || moveAttempted || !moveListValid ||
+        documentsRequest || currentView !== "documents" || moveTarget.folderId !== documentsFolderId) return;
+    const target = moveTarget;
+    const destinationFolderId = moveBreadcrumbs.at(-1)?.id;
+    if (!moveValidId(destinationFolderId) || destinationFolderId === target.folderId || moveBreadcrumbs.some(folder => folder.id === target.id)) return;
+    moveAttempted = true; moveBusy = true;
+    setMoveFeedback("Moviendo elemento en Google Drive...");
+    renderMoveState();
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 65000);
+    let confirmed = null;
+    try {
+        const response = await fetch("/.netlify/functions/drive-move", {
+            method: "POST", credentials: "same-origin", cache: "no-store", signal: controller.signal,
+            headers: { "Content-Type": "application/json", Accept: "application/json" },
+            body: JSON.stringify({ fileId: target.id, destinationFolderId, expectedParentId: target.folderId, expectedName: target.name })
+        });
+        if (response.status === 401) { window.location.replace("/portal/"); return; }
+        const result = await response.json().catch(() => null);
+        if (!response.ok || result?.success !== true || typeof result.changed !== "boolean" ||
+            result.destinationFolderId !== destinationFolderId || result.file?.id !== target.id ||
+            result.file.name !== target.name || result.file.mimeType !== target.mimeType ||
+            result.file.isFolder !== target.isFolder || result.file.parentFolderId !== destinationFolderId) {
+            throw new Error(typeof result?.error === "string" ? result.error : "No se pudo confirmar el movimiento.");
+        }
+        confirmed = result;
+    } catch (error) {
+        setMoveFeedback(`${error.name === "AbortError" ? "La solicitud tardó demasiado." : (error.message || "Error de conexión.")} Cierra y actualiza el listado antes de volver a intentar.`, true);
+    } finally {
+        clearTimeout(timeout);
+        moveBusy = false;
+        renderMoveState();
+    }
+    if (confirmed) await closeDocumentMove(confirmed);
+    else moveCancel.focus();
+});
 
 /* -----------------------------------------
    INICIALIZACIÓN

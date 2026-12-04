@@ -832,6 +832,33 @@
     </form>
 </dialog>
 
+<dialog class="invite-modal-content documents-folder-dialog documents-move-dialog" id="documents-move-dialog" aria-labelledby="documents-move-title" aria-describedby="documents-move-description">
+    <div class="invite-modal-header">
+        <div><span class="invite-eyebrow">GESTIÓN DOCUMENTAL</span><h2 id="documents-move-title">Mover documento</h2></div>
+        <button type="button" class="invite-close" id="documents-move-close" aria-label="Cerrar ventana">&times;</button>
+    </div>
+    <p class="invite-description" id="documents-move-description">Selecciona la carpeta de destino dentro del almacenamiento central de MILLA.</p>
+    <p class="documents-folder-location">Elemento: <strong id="documents-move-original"></strong></p>
+    <form id="documents-move-form">
+        <div class="documents-move-navigation">
+            <button type="button" class="invite-cancel" id="documents-move-back" aria-label="Regresar a carpeta anterior">← Regresar</button>
+            <button type="button" class="invite-cancel" id="documents-move-root">Raíz</button>
+        </div>
+        <p class="documents-move-path" id="documents-move-path" aria-live="polite"></p>
+        <div class="documents-move-list" id="documents-move-list" aria-label="Carpetas de destino"></div>
+        <div class="documents-move-navigation">
+            <button type="button" class="invite-cancel" id="documents-move-more" hidden>Cargar más carpetas</button>
+            <button type="button" class="invite-cancel" id="documents-move-retry" hidden>Volver a consultar</button>
+        </div>
+        <p class="documents-folder-location" id="documents-move-destination" aria-live="polite"></p>
+        <div class="invite-feedback" id="documents-move-feedback" role="status" aria-live="polite" hidden></div>
+        <div class="invite-modal-actions">
+            <button type="button" class="invite-cancel" id="documents-move-cancel">Cancelar</button>
+            <button type="submit" class="invite-submit" id="documents-move-submit" disabled>Mover aquí</button>
+        </div>
+    </form>
+</dialog>
+
     <script type="module" src="./js/admin.js"></script>
 
 </body>
