@@ -2161,3 +2161,87 @@ svg {
     min-height: 32px;
     padding: 0 10px;
 }
+
+/* MILLA — VISUALIZACIÓN Y DESCARGA */
+.documents-table {
+    min-width: 760px;
+}
+
+.documents-table td:first-child {
+    width: 38%;
+}
+
+.document-row-actions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.document-action-button {
+    border: 1px solid #ded9cf;
+    border-radius: 6px;
+    background: #fff;
+    color: #65512c;
+    font: inherit;
+    font-weight: 600;
+    padding: 7px 10px;
+    cursor: pointer;
+}
+
+.document-action-button:hover:not(:disabled) {
+    background: #f5f0e6;
+    border-color: #b99a5b;
+}
+
+.documents-access-dialog {
+    max-width: 850px;
+}
+
+.documents-access-dialog [hidden] {
+    display: none !important;
+}
+
+.documents-access-preview {
+    margin: 18px 0;
+    border: 1px solid #48545f;
+    border-radius: 8px;
+    overflow: hidden;
+    background: #111a23;
+    text-align: center;
+}
+
+.documents-access-preview iframe {
+    display: block;
+    width: 100%;
+    height: min(55vh, 580px);
+    border: 0;
+    background: #fff;
+}
+
+.documents-access-preview img {
+    display: block;
+    max-width: 100%;
+    max-height: 55vh;
+    width: auto;
+    height: auto;
+    object-fit: contain;
+    margin: auto;
+}
+
+.documents-access-actions {
+    flex-wrap: wrap;
+}
+
+.documents-access-actions a {
+    text-decoration: none;
+    text-align: center;
+    display: inline-flex;
+    justify-content: center;
+    align-items: center;
+}
+
+.documents-access-actions a:focus-visible {
+    outline: 2px solid #b99a5b;
+    outline-offset: 3px;
+}

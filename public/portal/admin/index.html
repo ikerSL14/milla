@@ -558,10 +558,11 @@
                                         <th scope="col">Tipo</th>
                                         <th scope="col">Modificación</th>
                                         <th scope="col">Tamaño</th>
+                                        <th scope="col">Acciones</th>
                                     </tr>
                                 </thead>
                                 <tbody id="documents-table-body">
-                                    <tr><td colspan="4" class="users-table-message">Cargando documentos...</td></tr>
+                                    <tr><td colspan="5" class="users-table-message">Cargando documentos...</td></tr>
                                 </tbody>
                             </table>
                         </div>
@@ -755,6 +756,25 @@
             <button type="submit" class="invite-submit" id="documents-upload-submit" disabled>Subir archivos</button>
         </div>
     </form>
+</dialog>
+
+<!-- MODAL: VISUALIZAR Y DESCARGAR DOCUMENTOS -->
+<dialog class="invite-modal-content documents-folder-dialog documents-access-dialog" id="documents-access-dialog" aria-labelledby="documents-access-title" aria-busy="false">
+    <div class="invite-modal-header">
+        <div>
+            <span class="invite-eyebrow">GESTIÓN DOCUMENTAL</span>
+            <h2 id="documents-access-title">Visualizar documento</h2>
+        </div>
+        <button type="button" class="invite-close" id="documents-access-close" aria-label="Cerrar ventana">&times;</button>
+    </div>
+    <p class="documents-folder-location">Documento: <strong id="documents-access-name"></strong></p>
+    <div class="invite-feedback" id="documents-access-feedback" role="status" aria-live="polite" hidden></div>
+    <div class="documents-access-preview" id="documents-access-preview" hidden></div>
+    <div class="invite-modal-actions documents-access-actions">
+        <button type="button" class="invite-cancel" id="documents-access-cancel">Cerrar</button>
+        <a class="invite-cancel" id="documents-access-open-pdf" target="_blank" rel="noopener noreferrer" hidden>Abrir PDF en otra pestaña</a>
+        <a class="invite-submit" id="documents-access-download" hidden>Descargar</a>
+    </div>
 </dialog>
 
     <script type="module" src="./js/admin.js"></script>

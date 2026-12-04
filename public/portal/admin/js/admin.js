@@ -443,7 +443,7 @@ const viewTitles = {
 
 function showView(view) {
     if (!viewTitles[view]) return;
-    if (currentView === "documents" && view !== "documents" && uploadDialog.open) return;
+    if (currentView === "documents" && view !== "documents" && (uploadDialog.open || accessDialog.open)) return;
 
     // Vistas disponibles: Dashboard, Usuarios y Documentos.
     if (!["dashboard", "users", "documents"].includes(view)) {
@@ -1235,7 +1235,7 @@ function documentIcon(isFolder) {
 function showDocumentsMessage(message) {
     const row = document.createElement("tr");
     const cell = document.createElement("td");
-    cell.colSpan = 4;
+    cell.colSpan = 5;
     cell.className = "users-table-message";
     cell.textContent = message;
     row.appendChild(cell);
@@ -1297,13 +1297,27 @@ function renderDocuments() {
             cell.textContent = value;
             row.appendChild(cell);
         }
+        const actionCell = document.createElement("td");
+        const actions = document.createElement("div");
+        actions.className = "document-row-actions";
+        if (documentAccessAvailable(file)) {
+            if (documentPreviewTypes.has(file.mimeType)) actions.appendChild(documentAccessButton(file, true));
+            actions.appendChild(documentAccessButton(file, false));
+        } else {
+            const unavailable = document.createElement("span");
+            unavailable.textContent = "—";
+            if (!file.isFolder) unavailable.title = "Descarga no disponible para este tipo o tamaño de archivo.";
+            actions.appendChild(unavailable);
+        }
+        actionCell.appendChild(actions);
+        row.appendChild(actionCell);
         rows.appendChild(row);
     }
     documentsTable.replaceChildren(rows);
 }
 
 function setDocumentsBusy(busy) {
-    busy = busy || uploadBusy;
+    busy = busy || uploadBusy || accessDialog.open;
     uploadButton.disabled = busy || !documentsFolderId || documentsCreating;
     documentsPanel.setAttribute("aria-busy", String(busy));
     documentsRefresh.disabled = busy;
@@ -1317,7 +1331,7 @@ function setDocumentsBusy(busy) {
 }
 
 async function loadDocuments(folderId = null, append = false) {
-    if (!documentsPanel || currentView !== "documents" || documentsRequest || documentsCreating || documentsFolderDialog.open || uploadDialog.open) return;
+    if (!documentsPanel || currentView !== "documents" || documentsRequest || documentsCreating || documentsFolderDialog.open || uploadDialog.open || accessDialog.open) return;
     if (append && (!documentsNextPage || folderId !== documentsFolderId)) return;
 
     const controller = new AbortController();
@@ -1390,6 +1404,7 @@ async function loadDocuments(folderId = null, append = false) {
 }
 
 function leaveDocuments() {
+    if (accessDialog.open) closeDocumentAccess();
     if (documentsFolderDialog.open && !documentsCreating) closeDocumentsFolderDialog();
     documentsSuccess.hidden = true;
     documentsSuccess.textContent = "";
@@ -1434,7 +1449,7 @@ function setDocumentsCreating(busy) {
 }
 
 function openDocumentsFolderDialog() {
-    if (currentView !== "documents" || !documentsFolderId || documentsRequest || documentsCreating || documentsFolderDialog.open || uploadDialog.open) return;
+    if (currentView !== "documents" || !documentsFolderId || documentsRequest || documentsCreating || documentsFolderDialog.open || uploadDialog.open || accessDialog.open) return;
     documentsCreateTarget = documentsFolderId;
     documentsCreateUncertain = false;
     documentsFolderForm.reset();
@@ -1617,7 +1632,7 @@ function addUploadFiles(files) {
 }
 
 function openUploadDialog() {
-    if (currentView !== "documents" || !documentsFolderId || documentsRequest || documentsCreating || documentsFolderDialog.open || uploadDialog.open) return;
+    if (currentView !== "documents" || !documentsFolderId || documentsRequest || documentsCreating || documentsFolderDialog.open || uploadDialog.open || accessDialog.open) return;
     uploadTarget = documentsFolderId;
     uploadQueue = [];
     uploadAttempted = false;
@@ -1758,6 +1773,229 @@ uploadForm.addEventListener("submit", async event => {
     }
     if (!stopped) await closeUploadDialog();
     else uploadCancel.focus();
+});
+
+
+/* -----------------------------------------
+   VISUALIZACIÓN Y DESCARGA DE DOCUMENTOS
+----------------------------------------- */
+
+const documentAccessMaxBytes = 4_000_000;
+const documentPreviewTypes = new Set([
+    "application/pdf", "image/jpeg", "image/png", "image/gif", "image/webp"
+]);
+const accessDialog = document.getElementById("documents-access-dialog");
+const accessTitle = document.getElementById("documents-access-title");
+const accessName = document.getElementById("documents-access-name");
+const accessFeedback = document.getElementById("documents-access-feedback");
+const accessPreview = document.getElementById("documents-access-preview");
+const accessDownload = document.getElementById("documents-access-download");
+const accessOpenPdf = document.getElementById("documents-access-open-pdf");
+const accessClose = document.getElementById("documents-access-close");
+const accessCancel = document.getElementById("documents-access-cancel");
+let accessRequest = null;
+let accessUrls = [];
+let accessUsedUrls = new Set();
+let accessRetired = new Map();
+
+function documentAccessAvailable(file) {
+    return !file.isFolder && typeof file.mimeType === "string" &&
+        !file.mimeType.startsWith("application/vnd.google-apps.") &&
+        /^\d+$/.test(String(file.size ?? "")) && Number(file.size) <= documentAccessMaxBytes;
+}
+
+function documentAccessButton(file, preview) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "document-action-button";
+    button.textContent = preview ? "Ver" : "Descargar";
+    button.setAttribute("aria-label", `${preview ? "Visualizar" : "Descargar"} ${file.name}`);
+    button.addEventListener("click", () => openDocumentAccess(file, preview));
+    return button;
+}
+
+function setAccessFeedback(message, error = false) {
+    accessFeedback.textContent = message;
+    accessFeedback.classList.toggle("error", error);
+    accessFeedback.hidden = !message;
+}
+
+function createAccessUrl(blob) {
+    const url = URL.createObjectURL(blob);
+    accessUrls.push(url);
+    return url;
+}
+
+function clearDocumentAccess() {
+    accessPreview.replaceChildren();
+    accessPreview.hidden = true;
+    for (const link of [accessDownload, accessOpenPdf]) {
+        link.hidden = true;
+        link.removeAttribute("href");
+    }
+    accessDownload.removeAttribute("download");
+    for (const url of accessUrls) {
+        if (accessUsedUrls.has(url)) {
+            // Dar tiempo al navegador para iniciar una descarga o abrir su visor.
+            accessRetired.set(url, setTimeout(() => {
+                URL.revokeObjectURL(url);
+                accessRetired.delete(url);
+            }, 60000));
+        } else URL.revokeObjectURL(url);
+    }
+    accessUrls = [];
+    accessUsedUrls.clear();
+    accessDialog.setAttribute("aria-busy", "false");
+    setAccessFeedback("");
+    accessName.textContent = "";
+}
+
+function closeDocumentAccess() {
+    const controller = accessRequest;
+    accessRequest = null;
+    controller?.abort();
+    clearDocumentAccess();
+    if (accessDialog.open) accessDialog.close();
+    setDocumentsBusy(Boolean(documentsRequest));
+}
+
+function downloadFileName(response, fallback) {
+    const disposition = response.headers.get("Content-Disposition") || "";
+    const encoded = /(?:^|;)\s*filename\*=UTF-8''([^;]+)/i.exec(disposition);
+    let name = fallback;
+    if (encoded) {
+        try { name = decodeURIComponent(encoded[1]); } catch { /* usar el nombre del listado */ }
+    }
+    return String(name || "documento").replace(/[\u0000-\u001f\u007f/\\]/gu, "_").trim() || "documento";
+}
+
+async function readDocumentBlob(response) {
+    const reader = response.body?.getReader();
+    if (!reader) throw new Error("No se pudo leer el contenido del documento.");
+    const chunks = [];
+    let size = 0;
+    try {
+        while (true) {
+            const { done, value } = await reader.read();
+            if (done) break;
+            size += value.byteLength;
+            if (size > documentAccessMaxBytes) {
+                await reader.cancel().catch(() => {});
+                throw new Error("El documento supera el límite de descarga de 4 MB.");
+            }
+            chunks.push(value);
+        }
+        return new Blob(chunks, { type: "application/octet-stream" });
+    } finally { reader.releaseLock(); }
+}
+
+async function openDocumentAccess(file, preview) {
+    if (currentView !== "documents" || !documentsFolderId || documentsRequest || documentsCreating ||
+        documentsFolderDialog.open || uploadDialog.open || accessDialog.open || accessRequest ||
+        !documentsFiles.includes(file) || !documentAccessAvailable(file)) return;
+    clearDocumentAccess();
+    accessTitle.textContent = preview ? "Visualizar documento" : "Descargar documento";
+    accessName.textContent = file.name;
+    accessDialog.showModal();
+    accessClose.focus();
+    const controller = new AbortController();
+    accessRequest = controller;
+    accessDialog.setAttribute("aria-busy", "true");
+    setAccessFeedback("Obteniendo documento de Google Drive...");
+    setDocumentsBusy(false);
+    const timeout = setTimeout(() => controller.abort(), 45000);
+    try {
+        const response = await fetch("/.netlify/functions/drive-download", {
+            method: "POST", credentials: "same-origin", cache: "no-store", signal: controller.signal,
+            headers: { "Content-Type": "application/json", Accept: "application/octet-stream, application/json" },
+            body: JSON.stringify({ fileId: file.id })
+        });
+        if (accessRequest !== controller) return;
+        if (response.status === 401) {
+            closeDocumentAccess();
+            window.location.replace("/portal/");
+            return;
+        }
+        if (!response.ok) {
+            const result = await response.json().catch(() => null);
+            throw new Error(typeof result?.error === "string" ? result.error : "No fue posible obtener el documento.");
+        }
+        if (response.headers.get("Content-Type")?.split(";")[0].trim().toLowerCase() !== "application/octet-stream") {
+            throw new Error("La respuesta del servidor no tiene el formato esperado.");
+        }
+        const blob = await readDocumentBlob(response);
+        if (accessRequest !== controller || !accessDialog.open) return;
+        const name = downloadFileName(response, file.name);
+        accessName.textContent = name;
+        accessDownload.href = createAccessUrl(blob);
+        accessDownload.download = name;
+        accessDownload.hidden = false;
+        const type = response.headers.get("X-Milla-Preview-Type");
+        if (preview && documentPreviewTypes.has(type)) {
+            // Solo formatos pasivos aprobados por el servidor; nunca HTML ni SVG.
+            const url = createAccessUrl(blob.slice(0, blob.size, type));
+            if (type === "application/pdf") {
+                const frame = document.createElement("iframe");
+                frame.title = "Vista previa del PDF";
+                frame.setAttribute("sandbox", "");
+                frame.referrerPolicy = "no-referrer";
+                frame.src = url;
+                accessPreview.appendChild(frame);
+                accessOpenPdf.href = url;
+                accessOpenPdf.hidden = false;
+                setAccessFeedback("Si tu navegador no muestra el PDF aquí, pulsa Abrir PDF en otra pestaña o Descarga el documento.");
+            } else {
+                const image = document.createElement("img");
+                image.alt = name;
+                image.addEventListener("error", () => {
+                    if (accessPreview.contains(image)) {
+                        accessPreview.hidden = true;
+                        setAccessFeedback("No se pudo mostrar la imagen. Puedes descargar el archivo.", true);
+                    }
+                }, { once: true });
+                image.src = url;
+                accessPreview.appendChild(image);
+                setAccessFeedback("");
+            }
+            accessPreview.hidden = false;
+        } else if (preview) {
+            setAccessFeedback("Este archivo no admite vista previa segura. Puedes descargarlo.");
+        } else {
+            setAccessFeedback("Documento listo. Si la descarga no comienza, pulsa Descargar.");
+            accessDownload.click();
+        }
+    } catch (error) {
+        if (accessRequest !== controller) return;
+        setAccessFeedback(error.name === "AbortError" ? "La solicitud tardó demasiado. Cierra la ventana e intenta nuevamente." : (error.message || "Error de conexión."), true);
+    } finally {
+        clearTimeout(timeout);
+        if (accessRequest === controller) {
+            accessRequest = null;
+            accessDialog.setAttribute("aria-busy", "false");
+            setDocumentsBusy(false);
+        }
+    }
+}
+
+accessClose.addEventListener("click", closeDocumentAccess);
+accessCancel.addEventListener("click", closeDocumentAccess);
+accessDialog.addEventListener("cancel", event => {
+    event.preventDefault();
+    closeDocumentAccess();
+});
+for (const link of [accessDownload, accessOpenPdf]) {
+    link.addEventListener("click", () => {
+        if (link.hasAttribute("href")) accessUsedUrls.add(link.href);
+    });
+}
+window.addEventListener("pagehide", () => {
+    accessRequest?.abort();
+    for (const url of accessUrls) URL.revokeObjectURL(url);
+    for (const [url, timer] of accessRetired) {
+        clearTimeout(timer);
+        URL.revokeObjectURL(url);
+    }
+    accessRetired.clear();
 });
 
 
