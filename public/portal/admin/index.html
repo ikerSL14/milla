@@ -776,6 +776,34 @@
     </div>
 </dialog>
 
+<!-- MODAL: RENOMBRAR DOCUMENTOS Y CARPETAS -->
+<dialog class="invite-modal-content documents-folder-dialog documents-rename-dialog" id="documents-rename-dialog" aria-labelledby="documents-rename-title" aria-describedby="documents-rename-description">
+    <div class="invite-modal-header">
+        <div>
+            <span class="invite-eyebrow">GESTIÓN DOCUMENTAL</span>
+            <h2 id="documents-rename-title">Renombrar</h2>
+        </div>
+        <button type="button" class="invite-close" id="documents-rename-close" aria-label="Cerrar ventana">&times;</button>
+    </div>
+    <p class="invite-description" id="documents-rename-description">Cambia el nombre en Google Drive sin modificar su contenido.</p>
+    <p class="documents-folder-location">Nombre actual: <strong id="documents-rename-original"></strong></p>
+    <form id="documents-rename-form">
+        <div class="invite-form-group">
+            <label for="documents-rename-name">Nuevo nombre</label>
+            <div class="documents-rename-field">
+                <input type="text" id="documents-rename-name" name="name" autocomplete="off" maxlength="200" aria-describedby="documents-rename-hint" required>
+                <span id="documents-rename-extension" class="documents-rename-extension" hidden></span>
+            </div>
+            <span class="invite-input-hint" id="documents-rename-hint"></span>
+        </div>
+        <div class="invite-feedback" id="documents-rename-feedback" role="status" aria-live="polite" hidden></div>
+        <div class="invite-modal-actions">
+            <button type="button" class="invite-cancel" id="documents-rename-cancel">Cancelar</button>
+            <button type="submit" class="invite-submit" id="documents-rename-submit">Guardar cambios</button>
+        </div>
+    </form>
+</dialog>
+
     <script type="module" src="./js/admin.js"></script>
 
 </body>

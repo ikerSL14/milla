@@ -2218,3 +2218,40 @@ svg {
     outline: 2px solid #b99a5b;
     outline-offset: 3px;
 }
+
+/* MILLA — RENOMBRAR DOCUMENTOS */
+.documents-rename-field {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.documents-rename-field input {
+    flex: 1;
+    min-width: 0;
+}
+
+.documents-rename-extension {
+    flex: 0 1 auto;
+    max-width: 40%;
+    padding: 9px 10px;
+    border: 1px solid #3b4a57;
+    border-radius: 7px;
+    color: #d9c28f;
+    background: #17212b;
+    font-size: 13px;
+    overflow-wrap: anywhere;
+}
+
+.documents-rename-extension[hidden] {
+    display: none;
+}
+
+.documents-rename-dialog .invite-modal-actions {
+    flex-wrap: wrap;
+}
+
+.document-action-button:focus-visible {
+    outline: 2px solid #b99a5b;
+    outline-offset: 2px;
+}
