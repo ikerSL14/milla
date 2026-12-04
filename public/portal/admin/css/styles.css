@@ -2309,3 +2309,30 @@ svg {
 .documents-move-folder span:nth-child(2) { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .documents-move-folder:hover:not(:disabled) { border-color: #b99a5b; background: #293744; }
 .documents-move-dialog .invite-modal-actions { flex-wrap: wrap; }
+
+
+/* MILLA — PAPELERA */
+.document-action-button.document-action-danger {
+    color: #b91c1c;
+    border-color: #edcccc;
+}
+.document-action-button.document-action-danger:hover:not(:disabled) {
+    color: #991b1b;
+    background: #fff1f2;
+    border-color: #b91c1c;
+}
+.document-action-button.document-action-danger:focus-visible { outline-color: #b91c1c; }
+.documents-trash-dialog [hidden] { display: none !important; }
+.documents-trash-warning {
+    color: #f3d6d6;
+    background: #38282e;
+    border: 1px solid #85505a;
+    padding: 12px;
+    border-radius: 8px;
+    font-size: 13px;
+    line-height: 1.5;
+    margin: 12px 0;
+}
+.documents-trash-dialog .invite-modal-actions { flex-wrap: wrap; }
+.documents-trash-dialog .documents-trash-submit { background: #b91c1c; color: #fff; border-color: #b91c1c; }
+.documents-trash-dialog .documents-trash-submit:hover:not(:disabled) { background: #991b1b; border-color: #991b1b; }

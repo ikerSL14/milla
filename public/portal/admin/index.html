@@ -859,6 +859,23 @@
     </form>
 </dialog>
 
+<dialog class="invite-modal-content documents-folder-dialog documents-trash-dialog" id="documents-trash-dialog" aria-labelledby="documents-trash-title" aria-describedby="documents-trash-description documents-trash-recovery">
+    <div class="invite-modal-header">
+        <div><span class="invite-eyebrow">GESTIÓN DOCUMENTAL</span><h2 id="documents-trash-title">Eliminar documento</h2></div>
+        <button type="button" class="invite-close" id="documents-trash-close" aria-label="Cerrar ventana">&times;</button>
+    </div>
+    <p class="invite-description" id="documents-trash-description"></p>
+    <p class="documents-folder-location">Elemento: <strong id="documents-trash-original"></strong></p>
+    <p class="documents-trash-warning" id="documents-trash-recovery">No es un borrado permanente inmediato. La recuperación deberá realizarse desde la cuenta central de Google Drive antes de que se vacíe la papelera (normalmente, 30 días).</p>
+    <form id="documents-trash-form">
+        <div class="invite-feedback" id="documents-trash-feedback" role="status" aria-live="polite" hidden></div>
+        <div class="invite-modal-actions">
+            <button type="button" class="invite-cancel" id="documents-trash-cancel" autofocus>Cancelar</button>
+            <button type="submit" class="invite-submit documents-trash-submit" id="documents-trash-submit" disabled>Enviar a papelera</button>
+        </div>
+    </form>
+</dialog>
+
     <script type="module" src="./js/admin.js"></script>
 
 </body>
