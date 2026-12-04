@@ -444,12 +444,16 @@ const viewTitles = {
 function showView(view) {
     if (!viewTitles[view]) return;
 
-    // Por ahora, las vistas disponibles son Dashboard y Usuarios.
-    if (view !== "dashboard" && view !== "users") {
+    // Vistas disponibles: Dashboard, Usuarios y Documentos.
+    if (!["dashboard", "users", "documents"].includes(view)) {
         console.info(`El módulo "${viewTitles[view]}" está pendiente de desarrollo.`);
         return;
     }
 
+    if (currentView === "documents" && view !== "documents") {
+        leaveDocuments();
+    }
+    const previousView = currentView;
     currentView = view;
 
     document.querySelectorAll("[data-admin-view]").forEach(section => {
@@ -474,6 +478,11 @@ function showView(view) {
         if (!usersLoaded) {
             loadUsers();
         }
+    }
+
+    if (view === "documents") {
+        closeSidebar();
+        if (previousView !== "documents") loadDocuments();
     }
 }
 
@@ -1138,6 +1147,250 @@ async function verifyAdminAccess() {
         window.location.replace("/portal/");
     }
 }
+
+/* -----------------------------------------
+   DOCUMENTOS — EXPLORADOR DE SOLO LECTURA
+----------------------------------------- */
+
+const documentsPanel = document.getElementById("documents-panel");
+const documentsTable = document.getElementById("documents-table-body");
+const documentsBreadcrumbs = document.getElementById("documents-breadcrumbs");
+const documentsBack = document.getElementById("documents-back");
+const documentsRefresh = document.getElementById("documents-refresh");
+const documentsMore = document.getElementById("documents-more");
+const documentsCount = document.getElementById("documents-count");
+const documentsFeedback = document.getElementById("documents-feedback");
+
+let documentsFolderId = null;
+let documentsParentId = null;
+let documentsPath = [];
+let documentsFiles = [];
+let documentsNextPage = null;
+let documentsRequest = null;
+
+function formatDocumentSize(size) {
+    if (size == null || size === "") return "—";
+    const bytes = Number(size);
+    if (!Number.isFinite(bytes) || bytes < 0) return "—";
+    if (bytes < 1024) return `${bytes} B`;
+    const units = ["B", "KB", "MB", "GB", "TB", "PB"];
+    const unit = Math.min(Math.floor(Math.log(bytes) / Math.log(1024)), units.length - 1);
+    return `${(bytes / 1024 ** unit).toLocaleString("es-MX", { maximumFractionDigits: 1 })} ${units[unit]}`;
+}
+
+function documentType(file) {
+    if (file.isFolder) return "Carpeta";
+    const types = {
+        "application/pdf": "PDF",
+        "application/vnd.google-apps.document": "Google Docs",
+        "application/vnd.google-apps.spreadsheet": "Google Sheets",
+        "application/vnd.google-apps.presentation": "Google Slides",
+        "application/vnd.google-apps.shortcut": "Acceso directo",
+        "application/vnd.openxmlformats-officedocument.wordprocessingml.document": "Word",
+        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": "Excel",
+        "application/vnd.openxmlformats-officedocument.presentationml.presentation": "PowerPoint",
+        "application/msword": "Word",
+        "application/vnd.ms-excel": "Excel",
+        "application/zip": "ZIP"
+    };
+    if (Object.hasOwn(types, file.mimeType)) return types[file.mimeType];
+    if (file.mimeType?.startsWith("image/")) return "Imagen";
+    if (file.mimeType?.startsWith("video/")) return "Video";
+    if (file.mimeType?.startsWith("audio/")) return "Audio";
+    if (file.mimeType?.startsWith("text/")) return "Texto";
+    return "Archivo";
+}
+
+function documentIcon(isFolder) {
+    const ns = "http://www.w3.org/2000/svg";
+    const svg = document.createElementNS(ns, "svg");
+    svg.setAttribute("viewBox", "0 0 24 24");
+    svg.setAttribute("fill", "none");
+    svg.setAttribute("aria-hidden", "true");
+    svg.classList.add("document-icon");
+    if (isFolder) svg.classList.add("is-folder");
+    const path = document.createElementNS(ns, "path");
+    path.setAttribute("d", isFolder
+        ? "M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"
+        : "M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z M14 3v6h6 M8 13h8 M8 17h8");
+    svg.appendChild(path);
+    return svg;
+}
+
+function showDocumentsMessage(message) {
+    const row = document.createElement("tr");
+    const cell = document.createElement("td");
+    cell.colSpan = 4;
+    cell.className = "users-table-message";
+    cell.textContent = message;
+    row.appendChild(cell);
+    documentsTable.replaceChildren(row);
+}
+
+function renderDocumentsPath() {
+    documentsBreadcrumbs.replaceChildren();
+    if (!documentsPath.length) {
+        const label = document.createElement("span");
+        label.textContent = "MILLA_DOCUMENTOS";
+        documentsBreadcrumbs.appendChild(label);
+        return;
+    }
+    documentsPath.forEach((folder, index) => {
+        if (index > 0) {
+            const separator = document.createElement("span");
+            separator.textContent = "/";
+            separator.setAttribute("aria-hidden", "true");
+            documentsBreadcrumbs.appendChild(separator);
+        }
+        const isCurrent = index === documentsPath.length - 1;
+        const item = document.createElement(isCurrent ? "span" : "button");
+        item.textContent = folder.name;
+        if (isCurrent) {
+            item.setAttribute("aria-current", "location");
+        } else {
+            item.type = "button";
+            item.addEventListener("click", () => loadDocuments(folder.id));
+        }
+        documentsBreadcrumbs.appendChild(item);
+    });
+}
+
+function renderDocuments() {
+    if (!documentsFiles.length) {
+        showDocumentsMessage(documentsNextPage
+            ? "No hay elementos en esta página. Puedes cargar más."
+            : "Esta carpeta está vacía.");
+        return;
+    }
+    const rows = document.createDocumentFragment();
+    for (const file of documentsFiles) {
+        const row = document.createElement("tr");
+        const nameCell = document.createElement("td");
+        const name = document.createElement(file.isFolder ? "button" : "span");
+        name.className = "document-name";
+        if (file.isFolder) {
+            name.type = "button";
+            name.addEventListener("click", () => loadDocuments(file.id));
+        }
+        const label = document.createElement("span");
+        label.textContent = file.name;
+        name.append(documentIcon(file.isFolder), label);
+        nameCell.appendChild(name);
+        row.appendChild(nameCell);
+        for (const value of [documentType(file), formatDate(file.modifiedTime), file.isFolder ? "—" : formatDocumentSize(file.size)]) {
+            const cell = document.createElement("td");
+            cell.textContent = value;
+            row.appendChild(cell);
+        }
+        rows.appendChild(row);
+    }
+    documentsTable.replaceChildren(rows);
+}
+
+function setDocumentsBusy(busy) {
+    documentsPanel.setAttribute("aria-busy", String(busy));
+    documentsRefresh.disabled = busy;
+    documentsBack.disabled = busy || !documentsParentId;
+    documentsMore.disabled = busy;
+    documentsMore.hidden = !documentsNextPage;
+    documentsRefresh.textContent = busy ? "Consultando..." : "↻ Actualizar";
+    documentsBreadcrumbs.querySelectorAll("button").forEach(button => { button.disabled = busy; });
+    documentsTable.querySelectorAll("button").forEach(button => { button.disabled = busy; });
+}
+
+async function loadDocuments(folderId = null, append = false) {
+    if (!documentsPanel || currentView !== "documents" || documentsRequest) return;
+    if (append && (!documentsNextPage || folderId !== documentsFolderId)) return;
+
+    const controller = new AbortController();
+    documentsRequest = controller;
+    const pageToken = append ? documentsNextPage : null;
+    documentsFeedback.hidden = true;
+    documentsFeedback.textContent = "";
+    if (!append) {
+        documentsFiles = [];
+        documentsNextPage = null;
+        showDocumentsMessage("Cargando documentos...");
+    }
+    documentsCount.textContent = append ? "Cargando más elementos..." : "Consultando Google Drive...";
+    setDocumentsBusy(true);
+
+    try {
+        const response = await fetch("/.netlify/functions/drive-list", {
+            method: "POST",
+            credentials: "same-origin",
+            cache: "no-store",
+            signal: controller.signal,
+            headers: { "Content-Type": "application/json", Accept: "application/json" },
+            body: JSON.stringify({ folderId, pageToken })
+        });
+        if (documentsRequest !== controller) return;
+        if (response.status === 401) {
+            window.location.replace("/portal/");
+            return;
+        }
+        const result = await response.json().catch(() => ({}));
+        if (documentsRequest !== controller) return;
+        if (!response.ok || !result.success) {
+            throw new Error(typeof result.error === "string" ? result.error : "No fue posible consultar los documentos.");
+        }
+        if (!result.folder?.id || !Array.isArray(result.breadcrumbs) || !result.breadcrumbs.length || !Array.isArray(result.files)
+            || (folderId && result.folder.id !== folderId)
+            || (result.nextPageToken && result.nextPageToken === pageToken)) {
+            throw new Error("La respuesta del servidor no tiene el formato esperado. Actualiza la carpeta.");
+        }
+        const files = new Map((append ? documentsFiles : []).map(file => [file.id, file]));
+        for (const file of result.files) files.set(file.id, file);
+        documentsFolderId = result.folder.id;
+        documentsParentId = result.parentFolderId || null;
+        documentsPath = result.breadcrumbs;
+        documentsFiles = [...files.values()];
+        documentsNextPage = result.nextPageToken || null;
+        renderDocumentsPath();
+        renderDocuments();
+        documentsCount.textContent = `${documentsFiles.length} ${documentsFiles.length === 1 ? "elemento" : "elementos"} ${documentsNextPage ? "cargados · Hay más resultados" : "en esta carpeta"}`;
+    } catch (error) {
+        if (documentsRequest !== controller) return;
+        documentsFiles = [];
+        documentsNextPage = null;
+        documentsFolderId = null;
+        documentsParentId = null;
+        documentsPath = [];
+        renderDocumentsPath();
+        showDocumentsMessage("No fue posible cargar los documentos.");
+        documentsCount.textContent = "Listado no disponible";
+        documentsFeedback.textContent = `${error.message || "Error de conexión."} Pulsa Actualizar para volver a consultar la raíz.`;
+        documentsFeedback.hidden = false;
+    } finally {
+        if (documentsRequest === controller) {
+            documentsRequest = null;
+            setDocumentsBusy(false);
+        }
+    }
+}
+
+function leaveDocuments() {
+    documentsRequest?.abort();
+    documentsRequest = null;
+    documentsFolderId = null;
+    documentsParentId = null;
+    documentsPath = [];
+    documentsFiles = [];
+    documentsNextPage = null;
+    renderDocumentsPath();
+    showDocumentsMessage("Cargando documentos...");
+    documentsCount.textContent = "";
+    documentsFeedback.hidden = true;
+    documentsFeedback.textContent = "";
+    setDocumentsBusy(false);
+}
+
+documentsBack?.addEventListener("click", () => {
+    if (documentsParentId) loadDocuments(documentsParentId);
+});
+documentsRefresh?.addEventListener("click", () => loadDocuments(documentsFolderId));
+documentsMore?.addEventListener("click", () => loadDocuments(documentsFolderId, true));
+
 
 /* -----------------------------------------
    INICIALIZACIÓN

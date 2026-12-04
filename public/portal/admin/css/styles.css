@@ -1874,3 +1874,152 @@ svg {
         width: 100%;
     }
 }
+
+/* =========================================
+   MILLA — EXPLORADOR DE DOCUMENTOS
+========================================= */
+
+.documents-section {
+    width: 100%;
+    min-width: 0;
+    animation: usersFadeIn 0.25s ease;
+}
+
+.documents-toolbar {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding: 15px 25px;
+    border-bottom: 1px solid #edf0f2;
+}
+
+.documents-breadcrumbs {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    min-width: 0;
+    color: #59636d;
+    font-size: 12px;
+    overflow-wrap: anywhere;
+}
+
+.documents-breadcrumbs button,
+.documents-table button.document-name {
+    border: 0;
+    background: transparent;
+    color: #80652f;
+    font: inherit;
+    font-weight: 600;
+    text-align: left;
+    cursor: pointer;
+    overflow-wrap: anywhere;
+}
+
+.documents-breadcrumbs button {
+    padding: 5px 3px;
+    max-width: 100%;
+}
+
+.documents-breadcrumbs button:hover:not(:disabled),
+.documents-table button.document-name:hover:not(:disabled) {
+    text-decoration: underline;
+}
+
+.documents-breadcrumbs [aria-current] {
+    color: var(--text);
+    font-weight: 700;
+}
+
+.documents-panel button:disabled {
+    cursor: default;
+    opacity: 0.55;
+}
+
+.documents-panel button:focus-visible {
+    outline: 2px solid #94763e;
+    outline-offset: 3px;
+}
+
+.documents-table-wrapper {
+    width: 100%;
+    overflow-x: auto;
+}
+
+.documents-table {
+    width: 100%;
+    min-width: 630px;
+    border-collapse: collapse;
+    text-align: left;
+}
+
+.documents-table thead {
+    background: #f8f9fa;
+}
+
+.documents-table th {
+    padding: 13px 25px;
+    color: #68737e;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.055em;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+.documents-table td {
+    padding: 16px 25px;
+    border-top: 1px solid #f0f1f2;
+    color: #59636d;
+    font-size: 12px;
+    vertical-align: middle;
+}
+
+.documents-table td:first-child {
+    width: 48%;
+    min-width: 220px;
+}
+
+.documents-table td:not(:first-child) {
+    white-space: nowrap;
+}
+
+.documents-table tbody tr:hover {
+    background: #fcfbf8;
+}
+
+.document-name {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    max-width: 100%;
+    font-weight: 600;
+    color: var(--text);
+    overflow-wrap: anywhere;
+}
+
+.document-name > span {
+    min-width: 0;
+}
+
+.document-icon {
+    width: 21px;
+    height: 21px;
+    flex-shrink: 0;
+    color: #68737e;
+}
+
+.document-icon.is-folder {
+    color: #94763e;
+    fill: #f5f0e6;
+}
+
+@media (max-width: 850px) {
+    .documents-toolbar,
+    .documents-table th,
+    .documents-table td {
+        padding-left: 18px;
+        padding-right: 18px;
+    }
+}

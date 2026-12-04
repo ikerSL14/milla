@@ -517,6 +517,60 @@
                 </section>
 
 
+                <!-- ==========================================
+                    SECCIÓN: DOCUMENTOS
+                    ========================================== -->
+
+                <section class="documents-section" id="documents-section" data-admin-view="documents" hidden>
+                    <div class="welcome-section">
+                        <div>
+                            <span class="section-eyebrow">GESTIÓN DOCUMENTAL</span>
+                            <h1>Documentos</h1>
+                            <p>Explora las carpetas y archivos del almacenamiento central de MILLA.</p>
+                        </div>
+                    </div>
+
+                    <div class="users-panel documents-panel" id="documents-panel" aria-busy="false">
+                        <div class="users-panel-header">
+                            <div>
+                                <h2>Repositorio documental</h2>
+                                <p>Google Drive · Almacenamiento central</p>
+                            </div>
+                            <button type="button" class="users-refresh-button" id="documents-refresh">↻ Actualizar</button>
+                        </div>
+
+                        <div class="documents-toolbar">
+                            <button type="button" class="users-refresh-button" id="documents-back" disabled>← Regresar</button>
+                            <nav class="documents-breadcrumbs" id="documents-breadcrumbs" aria-label="Ruta de carpetas">
+                                <span>MILLA_DOCUMENTOS</span>
+                            </nav>
+                        </div>
+
+                        <div class="documents-table-wrapper">
+                            <table class="documents-table" aria-label="Archivos y carpetas">
+                                <thead>
+                                    <tr>
+                                        <th scope="col">Nombre</th>
+                                        <th scope="col">Tipo</th>
+                                        <th scope="col">Modificación</th>
+                                        <th scope="col">Tamaño</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="documents-table-body">
+                                    <tr><td colspan="4" class="users-table-message">Cargando documentos...</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <div class="users-panel-footer">
+                            <span id="documents-count" role="status" aria-live="polite"></span>
+                            <button type="button" class="users-refresh-button" id="documents-more" hidden>Cargar más</button>
+                        </div>
+                    </div>
+                    <div class="users-feedback error visible" id="documents-feedback" role="alert" hidden></div>
+                </section>
+
+
                 <footer class="dashboard-footer" data-admin-view="dashboard">
                     <span>© MILLA Ingeniería y Construcción</span>
                     <span>Portal privado · Administración</span>
