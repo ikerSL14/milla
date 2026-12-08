@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { getUser, verifyRequestOrigin } from "@netlify/identity";
 import { getGoogleDriveStore } from "./lib/google-drive-store.mjs";
 import { googleDriveRequest } from "./lib/google-drive-api.mjs";
@@ -49,7 +50,7 @@ export default async function memberDocuments(request, context) {
             if (remaining <= 0) throw new Error("MEMBER_LIST_LIMIT");
             return googleDriveRequest(context, path, { signal: AbortSignal.timeout(remaining) });
         };
-        const folderQuery = new URLSearchParams({ fields: "id,mimeType,trashed,parents" });
+        const folderQuery = new URLSearchParams({ fields: "id,name,mimeType,trashed,parents" });
         const readFolder = id => drive(`/files/${encodeURIComponent(id)}?${folderQuery}`);
         const root = await readFolder(rootId);
         if (root?.id !== rootId || root.mimeType !== FOLDER || root.trashed !== false) {
@@ -74,14 +75,15 @@ export default async function memberDocuments(request, context) {
         // Caché de metadatos por solicitud, nunca entre usuarios ni solicitudes.
         const folders = new Map([[rootId, root]]);
         let reads = 0;
-        async function insideRoot(file) {
-            if (!Array.isArray(file.parents) || file.parents.length !== 1) return false;
+        async function publishedPath(file) {
+            const path = [];
+            if (!Array.isArray(file.parents) || file.parents.length !== 1) return null;
             let id = file.parents[0];
             const visited = new Set([file.id]);
             for (let depth = 0; depth <= MAX_DEPTH; depth++) {
-                if (!isId(id) || visited.has(id)) return false;
-                if (id === rootId) return true;
-                if (depth === MAX_DEPTH) return false;
+                if (!isId(id) || visited.has(id)) return null;
+                if (id === rootId) return path.reverse();
+                if (depth === MAX_DEPTH) return null;
                 visited.add(id);
                 if (!folders.has(id)) {
                     if (++reads > MAX_PARENT_READS) throw new Error("MEMBER_LIST_LIMIT");
@@ -93,20 +95,24 @@ export default async function memberDocuments(request, context) {
                 }
                 const folder = folders.get(id);
                 if (folder?.id !== id || folder.mimeType !== FOLDER || folder.trashed !== false ||
-                    !Array.isArray(folder.parents) || folder.parents.length !== 1) return false;
+                    typeof folder.name !== "string" || !folder.name ||
+                    !Array.isArray(folder.parents) || folder.parents.length !== 1) return null;
+                // Identificador de navegación opaco, no el ID real de Drive.
+                path.push({ key: createHash("sha256").update(JSON.stringify([rootId, id])).digest("hex"), name: folder.name });
                 id = folder.parents[0];
             }
-            return false;
+            return null;
         }
         const files = [];
         const seen = new Set();
         for (const file of listing.files) {
             if (!isId(file?.id) || file.id === rootId || seen.has(file.id) ||
                 typeof file.name !== "string" || !file.name || !isPublished(file, rootId)) continue;
-            if (!await insideRoot(file)) continue;
+            const path = await publishedPath(file);
+            if (path === null) continue;
             seen.add(file.id);
             files.push({ id: file.id, name: file.name, mimeType: file.mimeType,
-                size: file.size, modifiedTime: typeof file.modifiedTime === "string" ? file.modifiedTime : null });
+                size: file.size, path, modifiedTime: typeof file.modifiedTime === "string" ? file.modifiedTime : null });
         }
         if (Date.now() >= deadline) throw new Error("MEMBER_LIST_LIMIT");
         return json({ success: true, files, nextPageToken: listing.nextPageToken || null });

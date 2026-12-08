@@ -42,10 +42,18 @@
             </section>
             <section class="repository" aria-labelledby="repository-title">
                 <div class="repo-heading"><div><p class="eyebrow">BIBLIOTECA PRIVADA</p><h2 id="repository-title">Repositorio documental</h2><p>Encuentra los archivos publicados por tu administrador.</p></div><button class="button secondary" id="refresh" type="button"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M20 10a8 8 0 1 0-2 8M20 4v6h-6"/></svg>Actualizar</button></div>
+                <div class="view-toolbar">
+                    <div class="view-switch" role="group" aria-label="Vista del repositorio">
+                        <button type="button" id="view-folders" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M3 7V5h6l2 3h10v12H3z"/></svg> Carpetas</button>
+                        <button type="button" id="view-all" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M8 5h13M8 12h13M8 19h13M3 5h1M3 12h1M3 19h1"/></svg> Todos los documentos</button>
+                    </div>
+                    <span class="view-hint" id="view-hint"></span>
+                </div>
                 <div class="filters"><div class="search"><label for="search">Buscar por nombre</label><input type="search" id="search" placeholder="Ej. Reglamento interno" autocomplete="off" maxlength="200"></div><div class="type-filter"><label for="type-filter">Formato</label><select id="type-filter"><option value="all">Todos los formatos</option><option value="pdf">PDF</option><option value="image">Imágenes</option><option value="word">Word</option><option value="excel">Excel</option><option value="other">Otros</option></select></div></div>
+                <nav class="folder-breadcrumbs" id="folder-breadcrumbs" aria-label="Ubicación en el repositorio"></nav>
                 <p class="feedback" id="list-feedback" role="status" aria-live="polite"></p>
-                <div class="list-head" aria-hidden="true"><span>Documento</span><span>Modificado</span><span>Acciones</span></div>
-                <ul class="document-list" id="document-list" aria-label="Documentos publicados"></ul>
+                <div class="list-head" aria-hidden="true"><span>Nombre</span><span>Modificado</span><span>Acciones</span></div>
+                <ul class="document-list" id="document-list" aria-label="Carpetas y documentos publicados"></ul>
                 <div class="empty" id="empty" hidden><strong id="empty-title"></strong><p id="empty-message"></p></div>
                 <div class="repo-footer"><span id="result-count" aria-live="polite"></span><button type="button" class="button secondary" id="load-more" hidden>Cargar más documentos</button></div>
             </section>

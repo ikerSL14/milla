@@ -2965,7 +2965,7 @@ function openDocumentVisibility(file) {
         ? "¿Deseas autorizar esta versión del documento para los colaboradores de MILLA?"
         : "¿Deseas retirar la autorización de este documento para los colaboradores de MILLA?";
     visibilityNote.textContent = published
-        ? "La autorización se aplica únicamente a esta versión. El archivo seguirá siendo privado en Google Drive. El acceso de colaboradores estará disponible cuando se habilite su módulo."
+        ? "La autorización se aplica únicamente a esta versión. El archivo seguirá siendo privado en Google Drive. Los colaboradores podrán ver el nombre del archivo y de sus carpetas superiores; los demás archivos seguirán sujetos a su propia publicación."
         : "El documento permanecerá en Google Drive y seguirá disponible para los administradores. Las copias previamente descargadas no pueden revocarse.";
     setVisibilityFeedback("");
     visibilityDialog.showModal();
