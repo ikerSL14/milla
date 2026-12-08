@@ -27,6 +27,11 @@ const usersUnassigned = document.getElementById("users-unassigned");
 const dashboardCollaboratorsTotal =
     document.getElementById("total-collaborators");
 
+const dashboardActiveUsers = document.getElementById("dashboard-active-users");
+const dashboardDocumentsTotal = document.getElementById("dashboard-documents-total");
+const dashboardDocumentsStatus = document.getElementById("dashboard-documents-status");
+const dashboardSummaryRefresh = document.getElementById("dashboard-summary-refresh");
+
 const usersResultsCount = document.getElementById("users-results-count");
 
 const usersSearch = document.getElementById("users-search");
@@ -81,6 +86,10 @@ let allUsers = [];
 let usersLoaded = false;
 let isLoadingUsers = false;
 let currentView = "dashboard";
+let dashboardCountBusy = false;
+let dashboardCountPending = false;
+let dashboardCountDirty = false;
+let adminVerified = false;
 
 /* -----------------------------------------
    FECHA DEL DASHBOARD
@@ -279,6 +288,7 @@ async function initializeDriveRoot() {
             "success"
         );
         driveInitButton.textContent = "Almacenamiento preparado";
+        void loadDashboardDocumentCount();
     } catch (error) {
         console.error("Error preparando Google Drive:", error);
         showDriveFeedback(
@@ -436,9 +446,7 @@ document.addEventListener("keydown", event => {
 const viewTitles = {
     dashboard: "Dashboard",
     users: "Usuarios y permisos",
-    documents: "Documentos",
-    categories: "Categorías",
-    settings: "Configuración"
+    documents: "Documentos"
 };
 
 function showView(view) {
@@ -453,6 +461,7 @@ function showView(view) {
 
     if (currentView === "documents" && view !== "documents") {
         leaveDocuments();
+        dashboardCountDirty = true;
     }
     const previousView = currentView;
     currentView = view;
@@ -471,6 +480,7 @@ function showView(view) {
 
     if (view === "dashboard") {
         closeSidebar();
+        if (dashboardCountDirty) void loadDashboardDocumentCount();
     }
 
     if (view === "users") {
@@ -559,9 +569,10 @@ function updateUserStats(users) {
         getUserRole(user).key === "member"
     ).length;
 
-    if (dashboardCollaboratorsTotal) {
-    dashboardCollaboratorsTotal.textContent = total;
-}
+    if (dashboardCollaboratorsTotal) dashboardCollaboratorsTotal.textContent = total;
+    const active = users.filter(user => Boolean(user.confirmedAt) &&
+        ["admin", "member"].includes(getUserRole(user).key)).length;
+    if (dashboardActiveUsers) dashboardActiveUsers.textContent = active;
 
     const unassigned = users.filter(user =>
         getUserRole(user).key === "unassigned"
@@ -764,6 +775,9 @@ async function loadUsers(forceRefresh = false) {
     }
 
     isLoadingUsers = true;
+    usersLoaded = false;
+    if (dashboardCollaboratorsTotal) dashboardCollaboratorsTotal.textContent = "—";
+    if (dashboardActiveUsers) dashboardActiveUsers.textContent = "—";
     clearUsersFeedback();
 
     if (usersTableBody) {
@@ -1135,6 +1149,8 @@ async function verifyAdminAccess() {
 
         document.body.classList.add("admin-authorized");
 
+        adminVerified = true;
+        void loadDashboardDocumentCount();
         await loadUsers();
         await loadDriveStatus();
 
@@ -1148,6 +1164,53 @@ async function verifyAdminAccess() {
         window.location.replace("/portal/");
     }
 }
+
+/* -----------------------------------------
+   RESUMEN DOCUMENTAL — sin sondeo periódico
+----------------------------------------- */
+
+async function loadDashboardDocumentCount() {
+    if (!adminVerified || !dashboardDocumentsTotal || !dashboardDocumentsStatus) return;
+    if (dashboardCountBusy) {
+        dashboardCountPending = true;
+        return;
+    }
+    dashboardCountBusy = true;
+    dashboardCountDirty = false;
+    dashboardDocumentsTotal.textContent = "—";
+    dashboardDocumentsStatus.textContent = "Consultando documentos…";
+    if (dashboardSummaryRefresh) dashboardSummaryRefresh.disabled = true;
+    try {
+        const response = await fetch("/.netlify/functions/drive-summary", {
+            method: "POST", credentials: "same-origin", cache: "no-store",
+            headers: { Accept: "application/json" }, signal: AbortSignal.timeout(25_000)
+        });
+        if (response.status === 401) { window.location.replace("/portal/"); return; }
+        const result = await response.json().catch(() => null);
+        if (!response.ok || result?.success !== true || !Number.isSafeInteger(result.documents) || result.documents < 0) {
+            throw new Error(typeof result?.error === "string" ? result.error : "No fue posible consultar el total.");
+        }
+        dashboardDocumentsTotal.textContent = result.documents.toLocaleString("es-MX");
+        dashboardDocumentsStatus.textContent = "Archivos en todas las carpetas";
+    } catch (error) {
+        dashboardDocumentsStatus.textContent = "Conteo no disponible · Actualiza el resumen";
+        console.warn("Resumen documental:", error.message);
+    } finally {
+        dashboardCountBusy = false;
+        if (dashboardSummaryRefresh) dashboardSummaryRefresh.disabled = false;
+        if (dashboardCountPending) {
+            dashboardCountPending = false;
+            if (currentView === "dashboard") void loadDashboardDocumentCount();
+            else dashboardCountDirty = true;
+        }
+    }
+}
+
+dashboardSummaryRefresh?.addEventListener("click", () => {
+    if (!adminVerified) return;
+    void loadUsers(true);
+    void loadDashboardDocumentCount();
+});
 
 /* -----------------------------------------
    DOCUMENTOS — EXPLORADOR Y CREACIÓN DE CARPETAS

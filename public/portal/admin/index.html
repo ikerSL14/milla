@@ -82,14 +82,6 @@
                     <span>Documentos</span>
                 </a>
 
-                <a href="#" class="nav-item" data-section="categories">
-                    <span class="nav-icon">
-                        <svg viewBox="0 0 24 24" fill="none">
-                            <path d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
-                        </svg>
-                    </span>
-                    <span>Categorías</span>
-                </a>
 
             </nav>
 
@@ -166,11 +158,14 @@
                         </p>
                     </div>
 
-                    <div class="welcome-date" id="current-date"></div>
+                    <div class="dashboard-summary-actions">
+                        <div class="welcome-date" id="current-date"></div>
+                        <button type="button" class="dashboard-summary-refresh" id="dashboard-summary-refresh">↻ Actualizar resumen</button>
+                    </div>
                 </section>
 
                 <!-- STATISTICS -->
-                <section class="stats-grid" data-admin-view="dashboard">
+                <section class="stats-grid dashboard-stats" data-admin-view="dashboard" aria-label="Resumen del portal">
 
                     <article class="stat-card">
                         <div class="stat-top">
@@ -184,7 +179,7 @@
                             </span>
                         </div>
                         <div class="stat-value" id="total-collaborators">—</div>
-                        <span class="stat-description">Total de colaboradores</span>
+                        <span class="stat-description">Total de cuentas registradas</span>
                     </article>
 
                     <article class="stat-card">
@@ -196,8 +191,8 @@
                                 </svg>
                             </span>
                         </div>
-                        <div class="stat-value">—</div>
-                        <span class="stat-description">Con acceso habilitado</span>
+                        <div class="stat-value" id="dashboard-active-users" aria-live="polite">—</div>
+                        <span class="stat-description">Cuentas confirmadas con acceso</span>
                     </article>
 
                     <article class="stat-card">
@@ -210,22 +205,10 @@
                                 </svg>
                             </span>
                         </div>
-                        <div class="stat-value">—</div>
-                        <span class="stat-description">Archivos disponibles</span>
+                        <div class="stat-value" id="dashboard-documents-total" aria-live="polite">—</div>
+                        <span class="stat-description" id="dashboard-documents-status">Archivos del repositorio</span>
                     </article>
 
-                    <article class="stat-card">
-                        <div class="stat-top">
-                            <span>Categorías</span>
-                            <span class="stat-icon gold">
-                                <svg viewBox="0 0 24 24" fill="none">
-                                    <path d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
-                                </svg>
-                            </span>
-                        </div>
-                        <div class="stat-value">—</div>
-                        <span class="stat-description">Secciones documentales</span>
-                    </article>
 
                 </section>
 
@@ -270,18 +253,6 @@
                             <span class="quick-arrow">→</span>
                         </a>
 
-                        <a href="#" class="quick-card" data-section="categories">
-                            <div class="quick-icon gold">
-                                <svg viewBox="0 0 24 24" fill="none">
-                                    <path d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
-                                </svg>
-                            </div>
-                            <div>
-                                <h3>Categorías</h3>
-                                <p>Organiza la documentación por secciones.</p>
-                            </div>
-                            <span class="quick-arrow">→</span>
-                        </a>
 
                     </div>
 
