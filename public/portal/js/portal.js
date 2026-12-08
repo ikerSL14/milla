@@ -805,50 +805,62 @@ var logoutButton = document.getElementById("logout-button");
 var statusMessage = document.getElementById("status-message");
 var userEmail = document.getElementById("user-email");
 var sessionMessage = document.getElementById("session-message");
-var adminDashboardButton = document.getElementById("admin-dashboard-button");
+var dashboardButton = document.getElementById("admin-dashboard-button");
 function showError(message) {
   statusMessage.textContent = message;
+}
+function hidePanelLink() {
+  if (dashboardButton) {
+    dashboardButton.hidden = true;
+    dashboardButton.removeAttribute("href");
+  }
+}
+function showPanelLink(path, label) {
+  if (dashboardButton) {
+    dashboardButton.href = path;
+    dashboardButton.textContent = label;
+    dashboardButton.hidden = false;
+  }
 }
 async function verifyServerSession() {
   const response = await fetch("/.netlify/functions/session", {
     method: "GET",
     credentials: "same-origin",
-    headers: {
-      Accept: "application/json"
-    }
+    cache: "no-store",
+    headers: { Accept: "application/json" }
   });
-  if (response.status === 401) {
-    return { authenticated: false };
-  }
-  if (!response.ok) {
-    throw new Error("No fue posible verificar la sesi\xF3n.");
-  }
+  if (response.status === 401) return { authenticated: false };
+  if (!response.ok) throw new Error("No fue posible verificar la sesi\xF3n.");
   return await response.json();
 }
+var initializing = false;
 async function initializePortal() {
+  if (initializing) return;
+  initializing = true;
+  hidePanelLink();
+  loginSection.hidden = true;
+  sessionSection.hidden = true;
+  userEmail.textContent = "";
+  showError("");
   try {
     const currentUrl = new URL(window.location.href);
     if (currentUrl.searchParams.get("logout") === "1") {
       await logout();
       currentUrl.searchParams.delete("logout");
-      window.history.replaceState(
-        {},
-        "",
-        currentUrl.pathname + currentUrl.search + currentUrl.hash
-      );
+      window.history.replaceState({}, "", currentUrl.pathname + currentUrl.search);
+      loginSection.hidden = false;
+      return;
     }
     const authCallback = await handleAuthCallback();
     const result = await verifyServerSession();
-    if (!result.authenticated) {
+    if (result.authenticated !== true) {
       loginSection.hidden = false;
-      sessionSection.hidden = true;
-      if (adminDashboardButton) {
-        adminDashboardButton.hidden = true;
-      }
       return;
     }
+    if (!result.user || typeof result.user.email !== "string") {
+      throw new Error("Respuesta de sesi\xF3n no v\xE1lida.");
+    }
     const roles = Array.isArray(result.user.roles) ? result.user.roles : [];
-    loginSection.hidden = true;
     sessionSection.hidden = false;
     userEmail.textContent = result.user.email;
     if (roles.includes("admin")) {
@@ -856,37 +868,39 @@ async function initializePortal() {
         window.location.replace("/portal/admin/");
         return;
       }
-      if (adminDashboardButton) {
-        adminDashboardButton.hidden = false;
-      }
+      showPanelLink("/portal/admin/", "Ir a mi panel");
       sessionMessage.textContent = "Identidad verificada. Tu perfil de administrador est\xE1 activo.";
       return;
     }
     if (roles.includes("member")) {
-      if (adminDashboardButton) {
-        adminDashboardButton.hidden = true;
+      if (authCallback?.type === "oauth") {
+        window.location.replace("/portal/colaborador/");
+        return;
       }
-      sessionMessage.textContent = "Identidad verificada. Tu perfil de colaborador est\xE1 activo. Estamos preparando tu espacio de descargas.";
+      showPanelLink("/portal/colaborador/", "Ir a mis documentos");
+      sessionMessage.textContent = "Identidad verificada. Tu perfil de colaborador est\xE1 activo.";
       return;
-    }
-    if (adminDashboardButton) {
-      adminDashboardButton.hidden = true;
     }
     sessionMessage.textContent = "Tu identidad fue reconocida, pero todav\xEDa no tienes permisos asignados. Contacta al administrador de MILLA.";
   } catch (error) {
     console.error("Error en el portal:", error);
-    showError(
-      "No fue posible verificar tu sesi\xF3n. Intenta nuevamente."
-    );
+    hidePanelLink();
+    sessionSection.hidden = true;
+    userEmail.textContent = "";
+    loginSection.hidden = false;
+    showError("No fue posible verificar tu sesi\xF3n. Intenta nuevamente.");
+  } finally {
+    initializing = false;
   }
 }
 loginButton.addEventListener("click", async () => {
   loginButton.disabled = true;
   loginButton.querySelector("span").textContent = "Conectando con Google...";
-  statusMessage.textContent = "";
+  showError("");
   try {
     await oauthLogin("google");
   } catch (error) {
+    if (error?.message === "Redirecting to OAuth provider") return;
     console.error("Error al iniciar sesi\xF3n:", error);
     loginButton.disabled = false;
     loginButton.querySelector("span").textContent = "Continuar con Google";
@@ -894,12 +908,23 @@ loginButton.addEventListener("click", async () => {
   }
 });
 logoutButton.addEventListener("click", async () => {
+  logoutButton.disabled = true;
+  hidePanelLink();
   try {
     await logout();
     window.location.replace("/portal/");
   } catch (error) {
     console.error("Error al cerrar sesi\xF3n:", error);
-    showError("No fue posible cerrar la sesi\xF3n.");
+    logoutButton.disabled = false;
+    showError("No fue posible cerrar la sesi\xF3n. Intenta nuevamente.");
+  }
+});
+window.addEventListener("pageshow", (event) => {
+  if (event.persisted) {
+    loginButton.disabled = false;
+    loginButton.querySelector("span").textContent = "Continuar con Google";
+    logoutButton.disabled = false;
+    initializePortal();
   }
 });
 initializePortal();

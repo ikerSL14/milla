@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex, nofollow, noarchive">
+    <meta name="theme-color" content="#17212B">
+    <title>Documentos | Portal MILLA</title>
+    <link rel="icon" href="/assets/img/favicon.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="./css/styles.css">
+    <script type="module" src="./js/colaborador.js"></script>
+</head>
+<body>
+    <header class="header">
+        <div class="shell header-inner">
+            <a class="brand" href="/portal/" aria-label="Volver al acceso privado MILLA"><img src="/assets/img/logo-milla.png" alt="MILLA Ingeniería y Construcción"><span>PORTAL PRIVADO<br><strong>Colaboradores</strong></span></a>
+            <div class="account" id="account" hidden>
+                <span class="account-email" id="account-email"></span>
+                <a class="logout" id="logout" href="/portal/?logout=1">Cerrar sesión</a>
+            </div>
+        </div>
+    </header>
+    <main class="shell main">
+        <section class="gate" id="gate" aria-live="polite">
+            <p class="eyebrow">ACCESO RESTRINGIDO</p>
+            <h1 id="gate-title">Verificando tu sesión</h1>
+            <p id="gate-message">Estamos comprobando tus permisos.</p>
+            <a class="button primary" href="/portal/" id="gate-link" hidden>Volver al acceso</a>
+            <button class="button secondary" id="gate-retry" type="button" hidden>Reintentar</button>
+        </section>
+        <div id="workspace" hidden>
+            <section class="welcome">
+                <div><p class="eyebrow">DOCUMENTACIÓN INSTITUCIONAL</p><h1>Bienvenido a tu portal<span>.</span></h1><p>Consulta y descarga los documentos que MILLA pone a tu disposición.</p></div>
+                <span class="secure-label"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m12 3 8 3v6c0 5-8 9-8 9s-8-4-8-9V6zM8.5 12l2.5 2.5 4.5-5"/></svg> Acceso autorizado</span>
+            </section>
+            <section class="metrics" aria-label="Resumen de tu acceso">
+                <article class="metric"><span class="metric-icon"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M8 3h8l4 4v14H8zM16 3v5h4M4 7v14M11 12h6M11 16h6"/></svg></span><div><p>Documentos disponibles</p><strong id="document-count">—</strong><small id="count-detail">Consultando repositorio</small></div></article>
+                <article class="metric"><span class="metric-icon green"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m12 3 8 3v6c0 5-8 9-8 9s-8-4-8-9V6zM8.5 12l2.5 2.5 4.5-5"/></svg></span><div><p>Estado de acceso</p><strong class="authorized">Autorizado</strong><small>Perfil de colaborador</small></div></article>
+            </section>
+            <section class="repository" aria-labelledby="repository-title">
+                <div class="repo-heading"><div><p class="eyebrow">BIBLIOTECA PRIVADA</p><h2 id="repository-title">Repositorio documental</h2><p>Encuentra los archivos publicados por tu administrador.</p></div><button class="button secondary" id="refresh" type="button"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M20 10a8 8 0 1 0-2 8M20 4v6h-6"/></svg>Actualizar</button></div>
+                <div class="filters"><div class="search"><label for="search">Buscar por nombre</label><input type="search" id="search" placeholder="Ej. Reglamento interno" autocomplete="off" maxlength="200"></div><div class="type-filter"><label for="type-filter">Formato</label><select id="type-filter"><option value="all">Todos los formatos</option><option value="pdf">PDF</option><option value="image">Imágenes</option><option value="word">Word</option><option value="excel">Excel</option><option value="other">Otros</option></select></div></div>
+                <p class="feedback" id="list-feedback" role="status" aria-live="polite"></p>
+                <div class="list-head" aria-hidden="true"><span>Documento</span><span>Modificado</span><span>Acciones</span></div>
+                <ul class="document-list" id="document-list" aria-label="Documentos publicados"></ul>
+                <div class="empty" id="empty" hidden><strong id="empty-title"></strong><p id="empty-message"></p></div>
+                <div class="repo-footer"><span id="result-count" aria-live="polite"></span><button type="button" class="button secondary" id="load-more" hidden>Cargar más documentos</button></div>
+            </section>
+            <p class="privacy-note"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg> Documentación de uso institucional. No compartas archivos sin autorización.</p>
+        </div>
+    </main>
+    <footer class="footer shell"><span>© MILLA Ingeniería y Construcción</span><a href="/">Sitio institucional</a></footer>
+    <dialog id="transfer" aria-labelledby="transfer-title">
+        <div class="dialog-top"><div><p class="eyebrow">DOCUMENTACIÓN INSTITUCIONAL</p><h2 id="transfer-title">Obtener documento</h2></div><button class="icon-button" id="close-transfer" type="button" aria-label="Cerrar ventana">×</button></div>
+        <p class="transfer-name" id="transfer-name"></p>
+        <progress id="progress" max="100" aria-label="Progreso de transferencia"></progress>
+        <p id="transfer-feedback" role="status" aria-live="polite"></p>
+        <div class="dialog-actions"><button class="button secondary" id="cancel-transfer" type="button">Cerrar</button><a class="button secondary" id="preview-link" target="_blank" rel="noopener noreferrer" hidden>Abrir en otra pestaña</a><a class="button primary" id="download-link" hidden>Descargar</a></div>
+    </dialog>
+</body>
+</html>
