@@ -648,7 +648,9 @@ function createUserRow(user) {
     // Rol actual
     const roleBadge = document.createElement("span");
     roleBadge.className = `user-role ${role.key}`;
-    roleBadge.textContent = role.label;
+    roleBadge.textContent = user.protectedAdmin === true
+        ? `${role.label} · Protegido`
+        : role.label;
 
     // Fecha de registro
     const registeredAt = formatDate(user.createdAt);
@@ -688,7 +690,16 @@ function createUserRow(user) {
 
     const actionsContainer = document.createElement("div");
     actionsContainer.className = "user-actions";
-    actionsContainer.append(roleSelect, saveButton);
+    if (user.protectedAdmin === true || user.roleChangesEnabled !== true) {
+        const notice = document.createElement("span");
+        notice.className = "user-status";
+        notice.textContent = user.protectedAdmin === true
+            ? "Cuenta protegida"
+            : "Cambios de rol bloqueados";
+        actionsContainer.append(notice);
+    } else {
+        actionsContainer.append(roleSelect, saveButton);
+    }
 
     // Construir fila
     row.append(
@@ -943,7 +954,7 @@ usersTableBody?.addEventListener("click", async event => {
         }
 
         showUsersFeedback(
-            "Permisos actualizados correctamente. El usuario deberá renovar su sesión para aplicar los cambios."
+            "Permisos actualizados correctamente. Los accesos retirados se validan en las nuevas solicitudes; los nuevos permisos requieren renovar la sesión."
         );
 
         await loadUsers(true);

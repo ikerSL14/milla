@@ -1,6 +1,7 @@
 
 import {  admin } from "@netlify/identity";
 import { getCurrentUser } from "./lib/current-user.mjs";
+import { protectedAdminEmail, isProtectedAdmin } from "./lib/protected-admin.mjs";
 
 export default async (req, context) => {
 
@@ -47,8 +48,11 @@ export default async (req, context) => {
         const users = await admin.listUsers();
 
         // 4. Devolver únicamente los datos que necesitamos.
+        const protectedEmail = protectedAdminEmail();
         const safeUsers = users.map(user => ({
             id: user.id,
+            protectedAdmin: isProtectedAdmin(user, protectedEmail),
+            roleChangesEnabled: Boolean(protectedEmail),
             email: user.email || "",
             name:
                 user.userMetadata?.full_name ||

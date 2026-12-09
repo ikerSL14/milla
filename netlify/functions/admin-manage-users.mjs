@@ -5,6 +5,7 @@ import {
     verifyRequestOrigin
 } from "@netlify/identity";
 import { getCurrentUser } from "./lib/current-user.mjs";
+import { protectedAdminEmail, isProtectedAdmin } from "./lib/protected-admin.mjs";
 
 export default async (req, context) => {
 
@@ -22,7 +23,7 @@ export default async (req, context) => {
     try {
 
         // Protección contra solicitudes de otro origen
-        verifyRequestOrigin(req);
+        await verifyRequestOrigin(req);
 
         // Verificar sesión administrativa
         const currentUser = await getCurrentUser();
@@ -71,7 +72,29 @@ export default async (req, context) => {
         }
 
         // Consultar usuario objetivo
+        const protectedEmail = protectedAdminEmail();
+        if (!protectedEmail) {
+            return Response.json(
+                { error: "Falta configurar la cuenta institucional protegida. Los cambios de rol están bloqueados." },
+                { status: 503, headers: { "Cache-Control": "no-store" } }
+            );
+        }
+
         const targetUser = await admin.getUser(userId);
+        if (!targetUser || targetUser.id !== userId || !targetUser.email) {
+            return Response.json(
+                { error: "No fue posible verificar la cuenta objetivo." },
+                { status: 404, headers: { "Cache-Control": "no-store" } }
+            );
+        }
+
+        // Ni siquiera otro administrador puede modificar el rol protegido.
+        if (isProtectedAdmin(targetUser, protectedEmail)) {
+            return Response.json(
+                { error: "La cuenta institucional está protegida. Su rol solo puede administrarse desde Netlify por un responsable autorizado." },
+                { status: 403, headers: { "Cache-Control": "no-store" } }
+            );
+        }
 
         const targetRoles = Array.isArray(targetUser.roles)
             ? targetUser.roles
