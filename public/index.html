@@ -11,6 +11,7 @@
   <script src="https://kit.fontawesome.com/46e8cbfbf8.js" crossorigin="anonymous"></script>
   <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="css/styles.css">
+  <link rel="stylesheet" href="css/mic-asistente.css">
 </head>
 <body>
 <header class="site-header">
@@ -4470,5 +4471,36 @@
     >
   </div>
 </div>
+<!-- IA MIC: asistente informativo local; sin API ni acceso al portal privado -->
+<div id="mic-widget" hidden>
+  <button type="button" class="mic-launch" id="mic-launch" aria-expanded="false" aria-controls="mic-panel" aria-label="Abrir o cerrar IA MIC">
+    <span class="mic-logo" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H10l-5 4v-4H4z"/><path d="M8 10h.01M12 10h.01M16 10h.01" stroke-width="3"/></svg></span>
+    <span><strong>IA MIC</strong><small>¿En qué podemos ayudarte?</small></span>
+  </button>
+  <section class="mic-panel" id="mic-panel" aria-labelledby="mic-title" hidden>
+    <header class="mic-head">
+      <span class="mic-logo" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16v11H10l-5 4v-4H4z"/><path d="M8 10h.01M12 10h.01M16 10h.01" stroke-width="3"/></svg></span>
+      <div class="mic-title"><strong id="mic-title">IA MIC</strong><small>Asistente informativo · MILLA</small></div>
+      <button type="button" class="mic-head-btn" id="mic-reset" aria-label="Reiniciar conversación" title="Reiniciar"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-7M3 4v7h7"/></svg></button>
+      <button type="button" class="mic-head-btn" id="mic-close" aria-label="Cerrar asistente" title="Cerrar"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+    </header>
+    <div class="mic-log" id="mic-log" role="log" aria-live="polite" aria-relevant="additions text" aria-label="Conversación" tabindex="0"></div>
+    <div class="mic-suggest" id="mic-suggest" aria-label="Preguntas sugeridas">
+      <button type="button" data-mic-question="¿Qué servicios ofrecen?">Servicios</button>
+      <button type="button" data-mic-question="¿Tienen vacantes?">Vacantes</button>
+      <button type="button" data-mic-question="¿Dónde están ubicados?">Ubicación</button>
+      <button type="button" data-mic-question="Quiero una cotización">Cotización</button>
+    </div>
+    <div class="mic-bottom">
+      <form id="mic-form" class="mic-form" autocomplete="off">
+        <label for="mic-input" class="mic-sr">Escribe tu pregunta</label>
+        <input class="mic-input" id="mic-input" type="text" maxlength="350" placeholder="Escribe tu pregunta…" required>
+        <button type="submit" class="mic-send" aria-label="Enviar pregunta"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m3 3 18 9-18 9 4-9zM7 12h14"/></svg></button>
+      </form>
+      <div class="mic-bottom-note"><span>No compartas datos personales.</span><a class="mic-human" href="https://wa.me/529932907541?text=Hola%20MILLA%2C%20me%20gustar%C3%ADa%20recibir%20atenci%C3%B3n%20de%20una%20persona." target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">Atención por WhatsApp ↗</a></div>
+    </div>
+  </section>
+</div>
+<script type="module" src="js/mic-asistente.js"></script>
 </body>
 </html>
