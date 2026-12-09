@@ -117,7 +117,7 @@ img{display:block;max-width:100%}
   color:#d1b464
 }
 .hero{position:relative;min-height:660px;padding-top:var(--header);overflow:hidden;color:#fff;background:#151a1d}
-.hero-media{position:absolute;inset:0 0 0;background:url("../assets/img/hero-milla7.png") center/cover no-repeat;}
+.hero-media{position:absolute;inset:0 0 0;background:url("https://milla-assets.ikersalazarliev.workers.dev/assets/img/hero-milla7.png") center/cover no-repeat;}
 .hero-overlay{
   position:absolute;
   inset:0;
@@ -3045,7 +3045,7 @@ iconify-icon {
     center;
 
   background:
-    url("../assets/img/parallax-milla.png")
+    url("https://milla-assets.ikersalazarliev.workers.dev/assets/img/parallax-milla.png")
     center center
     / cover
     no-repeat
