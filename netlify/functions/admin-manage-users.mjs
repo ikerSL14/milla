@@ -1,9 +1,10 @@
 
 import {
-    getUser,
+    
     admin,
     verifyRequestOrigin
 } from "@netlify/identity";
+import { getCurrentUser } from "./lib/current-user.mjs";
 
 export default async (req, context) => {
 
@@ -24,7 +25,7 @@ export default async (req, context) => {
         verifyRequestOrigin(req);
 
         // Verificar sesión administrativa
-        const currentUser = await getUser();
+        const currentUser = await getCurrentUser();
 
         if (!currentUser) {
             return Response.json(

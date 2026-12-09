@@ -1,4 +1,5 @@
-import { getUser, verifyRequestOrigin } from "@netlify/identity";
+import {  verifyRequestOrigin } from "@netlify/identity";
+import { getCurrentUser } from "./lib/current-user.mjs";
 import { getGoogleDriveStore } from "./lib/google-drive-store.mjs";
 import { googleDriveRequest } from "./lib/google-drive-api.mjs";
 
@@ -82,7 +83,7 @@ export default async (request, context) => {
     try {
         if (request.method !== "POST") return jsonError("Método no permitido.", 405);
         try { verifyRequestOrigin(request); } catch { return jsonError("Origen de solicitud no permitido.", 403); }
-        const user = await getUser();
+        const user = await getCurrentUser();
         if (!user) return jsonError("Debes iniciar sesión.", 401);
         if (!Array.isArray(user.roles) || !user.roles.includes("admin")) {
             return jsonError("No tienes permisos para publicar documentos.", 403);

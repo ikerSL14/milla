@@ -1,5 +1,6 @@
 
-import { getUser, admin } from "@netlify/identity";
+import {  admin } from "@netlify/identity";
+import { getCurrentUser } from "./lib/current-user.mjs";
 
 export default async (req, context) => {
 
@@ -21,7 +22,7 @@ export default async (req, context) => {
 
     try {
         // 1. Verificar que exista una sesión autenticada.
-        const currentUser = await getUser();
+        const currentUser = await getCurrentUser();
 
         if (!currentUser) {
             return Response.json(

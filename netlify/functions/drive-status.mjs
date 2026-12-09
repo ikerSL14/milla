@@ -1,5 +1,6 @@
 
-import { getUser } from "@netlify/identity";
+
+import { getCurrentUser } from "./lib/current-user.mjs";
 import { getGoogleDriveStore } from "./lib/google-drive-store.mjs";
 
 import { isVerifiedConnection } from "./lib/google-drive-connection.mjs";
@@ -16,7 +17,7 @@ export default async (request, context) => {
         }
 
         // Verificamos la sesión del usuario.
-        const user = await getUser();
+        const user = await getCurrentUser();
 
         if (!user) {
             return json(

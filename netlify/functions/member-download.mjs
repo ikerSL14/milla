@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
-import { getUser, verifyRequestOrigin } from "@netlify/identity";
+import {  verifyRequestOrigin } from "@netlify/identity";
+import { getCurrentUser } from "./lib/current-user.mjs";
 import { getGoogleDriveStore } from "./lib/google-drive-store.mjs";
 import { googleDriveRequest, getGoogleDriveAccessToken } from "./lib/google-drive-api.mjs";
 
@@ -166,7 +167,7 @@ export default async function memberDownload(request, context) {
     try {
         if (request.method !== "POST") return jsonError("Método no permitido.", 405);
         try { await verifyRequestOrigin(request); } catch { return jsonError("Origen de solicitud no permitido.", 403); }
-        const user = await getUser();
+        const user = await getCurrentUser();
         if (!user) return jsonError("Debes iniciar sesión.", 401);
         if (!isMember(user)) return jsonError("No tienes permisos para descargar documentos.", 403);
         if (!/^application\/json(?:\s*;|$)/i.test(request.headers.get("content-type") || "")) return jsonError("Solicitud no válida.", 415);

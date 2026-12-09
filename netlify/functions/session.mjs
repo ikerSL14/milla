@@ -1,23 +1,24 @@
 
-import { getUser } from "@netlify/identity";
+
+import { getCurrentUser } from "./lib/current-user.mjs";
 
 export default async (req, context) => {
     if (req.method !== "GET") {
         return new Response("Método no permitido", {
             status: 405,
             headers: {
-                Allow: "GET"
+                Allow: "GET", "Cache-Control": "no-store"
             }
         });
     }
 
     try {
-        const user = await getUser();
+        const user = await getCurrentUser();
 
         if (!user) {
             return Response.json(
                 { authenticated: false },
-                { status: 401 }
+                { status: 401, headers: { "Cache-Control": "no-store" } }
             );
         }
 
@@ -28,14 +29,14 @@ export default async (req, context) => {
                 email: user.email,
                 roles: user.roles || []
             }
-        });
+        }, { headers: { "Cache-Control": "no-store" } });
 
     } catch (error) {
         console.error("Error verificando sesión:", error);
 
         return Response.json(
             { error: "No fue posible verificar la sesión." },
-            { status: 500 }
+            { status: 500, headers: { "Cache-Control": "no-store" } }
         );
     }
 };

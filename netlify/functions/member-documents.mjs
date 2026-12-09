@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
-import { getUser, verifyRequestOrigin } from "@netlify/identity";
+import {  verifyRequestOrigin } from "@netlify/identity";
+import { getCurrentUser } from "./lib/current-user.mjs";
 import { getGoogleDriveStore } from "./lib/google-drive-store.mjs";
 import { googleDriveRequest } from "./lib/google-drive-api.mjs";
 import { isPublished, PUBLICATION_KEY, PUBLISHED_VALUE } from "./lib/drive-publication.mjs";
@@ -22,7 +23,7 @@ export default async function memberDocuments(request, context) {
         if (request.method !== "POST") return fail("Método no permitido.", 405);
         try { await verifyRequestOrigin(request); }
         catch { return fail("Origen de solicitud no permitido.", 403); }
-        const user = await getUser();
+        const user = await getCurrentUser();
         if (!user) return fail("Debes iniciar sesión.", 401);
         if (!Array.isArray(user.roles) || !user.roles.includes("member") || user.roles.includes("admin")) {
             return fail("No tienes permisos para consultar estos documentos.", 403);
