@@ -240,6 +240,9 @@ async function loadDriveStatus() {
             Boolean(result.connected),
             result.email || ""
         );
+        if (result.reauthorizationRequired) {
+            showDriveFeedback("La conexión anterior necesita una autorización verificada de la cuenta responsable.", "error");
+        }
 
     } catch (error) {
         console.error("Error consultando Google Drive:", error);
@@ -327,6 +330,10 @@ function handleDriveCallbackStatus() {
             text: "Falta configurar las credenciales de Google.",
             type: "error"
         },
+        "session-mismatch": { text: "Inicia sesión como la cuenta responsable y vuelve a conectar Drive.", type: "error" },
+        "owner-mismatch": { text: "La cuenta de Google seleccionada no es la cuenta responsable autorizada. No se cambió la conexión.", type: "error" },
+        "identity-error": { text: "No se pudo verificar la identidad de Google. Intenta nuevamente.", type: "error" },
+        "connection-changed": { text: "La conexión cambió durante la autorización. Actualiza e intenta nuevamente.", type: "error" },
         "token-error": {
             text: "Google no pudo completar la autorización.",
             type: "error"

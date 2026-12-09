@@ -1,9 +1,11 @@
 
-import { randomBytes } from "node:crypto";
-import { getUser, verifyRequestOrigin } from "@netlify/identity";
+import { randomBytes, createHash } from "node:crypto";
+import { getUser, admin, verifyRequestOrigin } from "@netlify/identity";
 import { getGoogleDriveStore } from "./lib/google-drive-store.mjs";
 
-const OAUTH_SCOPE = "https://www.googleapis.com/auth/drive.file";
+import { DRIVE_SCOPE, oauthRedirect } from "./lib/google-drive-connection.mjs";
+
+const OAUTH_SCOPE = `openid email ${DRIVE_SCOPE}`;
 const STATE_TTL_MS = 10 * 60 * 1000;
 
 export default async (request, context) => {
@@ -15,7 +17,7 @@ export default async (request, context) => {
             );
         }
 
-        verifyRequestOrigin(request);
+        await verifyRequestOrigin(request);
 
         const user = await getUser();
 
@@ -53,8 +55,13 @@ export default async (request, context) => {
             );
         }
 
+        const liveUser = await admin.getUser(user.id);
+        if (!liveUser || liveUser.id !== user.id || !Array.isArray(liveUser.roles) ||
+            !liveUser.roles.includes("admin") || (liveUser.email || "").trim().toLowerCase() !== ownerEmail) {
+            return Response.json({ error: "La cuenta responsable debe tener permisos administrativos vigentes." }, { status: 403 });
+        }
         const clientId = process.env.GOOGLE_CLIENT_ID;
-        const redirectUri = process.env.GOOGLE_REDIRECT_URI;
+        const redirectUri = oauthRedirect(request);
 
         if (!clientId || !redirectUri) {
             return Response.json(
@@ -65,6 +72,8 @@ export default async (request, context) => {
 
         const state = randomBytes(32).toString("hex");
         const expiresAt = Date.now() + STATE_TTL_MS;
+        const verifier = randomBytes(32).toString("base64url");
+        const challenge = createHash("sha256").update(verifier).digest("base64url");
 
         const store = getGoogleDriveStore(context);
 
@@ -72,7 +81,10 @@ export default async (request, context) => {
             `oauth-state/${state}`,
             JSON.stringify({
                 userId: user.id,
-                email: user.email,
+                email: ownerEmail,
+                verifier,
+                clientId,
+                redirectUri,
                 expiresAt
             }),
             { onlyIfNew: true }
@@ -92,20 +104,22 @@ export default async (request, context) => {
             response_type: "code",
             scope: OAUTH_SCOPE,
             access_type: "offline",
-            prompt: "consent",
-            include_granted_scopes: "true",
+            prompt: "consent select_account",
+            login_hint: ownerEmail,
+            code_challenge: challenge,
+            code_challenge_method: "S256",
             state
         }).toString();
 
         return Response.json({
             success: true,
             authorizationUrl: googleUrl.toString()
-        });
+        }, { headers: { "Cache-Control": "no-store" } });
 
     } catch (error) {
         console.error(
             "Error al iniciar OAuth de Google Drive:",
-            error.message
+            "OAUTH_START_FAILED"
         );
 
         return Response.json(

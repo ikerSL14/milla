@@ -2,10 +2,14 @@
 import { getUser } from "@netlify/identity";
 import { getGoogleDriveStore } from "./lib/google-drive-store.mjs";
 
+import { isVerifiedConnection } from "./lib/google-drive-connection.mjs";
+
+const json = (data, options = {}) => Response.json(data, { ...options, headers: { "Cache-Control": "no-store" } });
+
 export default async (request, context) => {
     try {
         if (request.method !== "GET") {
-            return Response.json(
+            return json(
                 { error: "Método no permitido." },
                 { status: 405 }
             );
@@ -15,7 +19,7 @@ export default async (request, context) => {
         const user = await getUser();
 
         if (!user) {
-            return Response.json(
+            return json(
                 { error: "Debes iniciar sesión." },
                 { status: 401 }
             );
@@ -23,7 +27,7 @@ export default async (request, context) => {
 
         // Solo administradores pueden consultar la conexión.
         if (!Array.isArray(user.roles) || !user.roles.includes("admin")) {
-            return Response.json(
+            return json(
                 { error: "No tienes permisos para consultar esta conexión." },
                 { status: 403 }
             );
@@ -36,15 +40,16 @@ export default async (request, context) => {
             consistency: "strong"
         });
 
-        if (!connection || !connection.connected) {
-            return Response.json({
+        if (!isVerifiedConnection(connection)) {
+            return json({
                 success: true,
-                connected: false
+                connected: false,
+                reauthorizationRequired: Boolean(connection?.connected)
             });
         }
 
         // Solo devolvemos información no sensible.
-        return Response.json({
+        return json({
             success: true,
             connected: true,
             provider: connection.provider,
@@ -59,7 +64,7 @@ export default async (request, context) => {
             error.message
         );
 
-        return Response.json(
+        return json(
             { error: "No fue posible consultar el estado de Google Drive." },
             { status: 500 }
         );

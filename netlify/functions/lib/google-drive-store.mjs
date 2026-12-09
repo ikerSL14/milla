@@ -19,7 +19,8 @@ export function getGoogleDriveStore(context) {
         );
     }
 
-    const storeName = `milla-google-drive-${deployContext}`;
+    // Separar las conexiones verificadas de las que pueden usar despliegues antiguos.
+    const storeName = `milla-google-drive-v2-${deployContext}`;
 
     return getStore(storeName);
 }

@@ -2,6 +2,8 @@ import { getUser, verifyRequestOrigin } from "@netlify/identity";
 import { getGoogleDriveStore } from "./lib/google-drive-store.mjs";
 import { googleDriveRequest } from "./lib/google-drive-api.mjs";
 
+import { isVerifiedConnection } from "./lib/google-drive-connection.mjs";
+
 const ROOT_FOLDER_NAME = "MILLA_DOCUMENTOS";
 const FOLDER_MIME_TYPE = "application/vnd.google-apps.folder";
 
@@ -15,7 +17,7 @@ export default async (request, context) => {
             return jsonError("Método no permitido.", 405);
         }
 
-        verifyRequestOrigin(request);
+        await verifyRequestOrigin(request);
 
         const user = await getUser();
         if (!user) return jsonError("Debes iniciar sesión.", 401);
@@ -30,7 +32,7 @@ export default async (request, context) => {
             consistency: "strong"
         });
 
-        if (!connection?.connected) {
+        if (!isVerifiedConnection(connection)) {
             return jsonError("Google Drive todavía no está conectado.", 409);
         }
 
@@ -84,7 +86,8 @@ export default async (request, context) => {
             `/files?${query.toString()}`
         );
 
-        let folder = listing.files?.[0] || null;
+        if (!Array.isArray(listing.files) || listing.nextPageToken || listing.files.length > 1) return jsonError("Hay varias carpetas posibles o el listado no es completo. Revisa el Drive antes de continuar.", 409);
+        let folder = listing.files[0] || null;
         let created = false;
 
         if (!folder) {
@@ -103,14 +106,17 @@ export default async (request, context) => {
             throw new Error("GOOGLE_DRIVE_ROOT_FOLDER_CREATE_FAILED");
         }
 
-        await store.setJSON("connection", {
-            ...connection,
+        const latest = await store.getWithMetadata("connection", { type: "json", consistency: "strong" });
+        if (!latest?.etag || !isVerifiedConnection(latest.data) || latest.data.connectionId !== connection.connectionId || (latest.data.rootFolderId && latest.data.rootFolderId !== connection.rootFolderId && latest.data.rootFolderId !== folder.id)) return jsonError("La conexión cambió. Actualiza e intenta nuevamente.", 409);
+        const saved = await store.setJSON("connection", {
+            ...latest.data,
             rootFolderId: folder.id,
             rootFolderName: ROOT_FOLDER_NAME,
             rootFolderCreatedAt: created
                 ? new Date().toISOString()
-                : (connection.rootFolderCreatedAt || null)
-        });
+                : (latest.data.rootFolderCreatedAt || null)
+        }, { onlyIfMatch: latest.etag });
+        if (!saved.modified) return jsonError("La conexión cambió. Actualiza e intenta nuevamente.", 409);
 
         return Response.json({
             success: true,
